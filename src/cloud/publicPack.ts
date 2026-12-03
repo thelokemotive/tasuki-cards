@@ -10,6 +10,7 @@
 //   freezes of any kind, no frost, no Winter Shield, no winter badges (coach-only, spec §11)
 // - ratings computed by the coach from the full data (so they match the printed cards), with every age
 //   rounded down to whole years.
+import { gpxForPublic } from '../engine/gpx';
 import type { Athlete, DataSnapshot, Participation, Performance } from '../types';
 import type { WinterSummary } from '../engine/winter';
 import type { AthleteDerived, Derived } from '../engine/derive';
@@ -30,7 +31,7 @@ function publicAthlete(a: Athlete): Athlete {
 }
 
 function publicPerf(p: Performance): Performance {
-  return { ...p, rawInput: '', history: [] };
+  return { ...p, rawInput: '', history: [], ...(p.gpx ? { gpx: gpxForPublic(p.gpx) } : {}) };
 }
 
 /**
@@ -113,6 +114,8 @@ export function makePublicPack(snapshot: DataSnapshot, derived: Derived): string
     if (key === 'age') return Math.floor(value);
     if (key === 'standardSec') return to(value, 5);
     if (key === 'ageGrade') return Number(value.toFixed(2));
+    // END/CLB working (PerfScore.byStat): the credited age grade and the durability credit both follow the exact age.
+    if (key === 'creditedAgeGrade' || key === 'durability' || key === 'durabilityTypical') return Number(value.toFixed(2));
     if (key === 'exponent') return Number(value.toFixed(2));
     if (key === 'growthPct') return Number(value.toFixed(0));
     if (key === 'fiveKThen' || key === 'fiveKNow') return to(value, 5);

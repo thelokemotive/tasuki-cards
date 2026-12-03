@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elevationPivots, GPX_FLAG_TEXT, haversineM, parseGpx, readGpx, summariseGpx, type GpxPoint } from './gpx';
+import { elevationPivots, GPX_FLAG_TEXT, gpxForPublic, gpxForStorage, gpxTimeFor, haversineM, parseGpx, readGpx, summariseGpx, type GpxPoint } from './gpx';
 
 /** Metres per degree of latitude (for building straight tracks due north). */
 const M_PER_DEG = 111_195;
@@ -135,6 +135,20 @@ describe('GPX reader', () => {
     const s = summariseGpx({ points: jump });
     expect(s.flags).toContain('gaps');
     expect(s.flags).toContain('few-points');
+  });
+
+  it('saves no track name; the public copy drops heights and the climb list too; races use elapsed time', () => {
+    const s = summariseGpx({ points: track(10, (x) => (x <= 5 ? 300 + 100 * x : 800 - 100 * (x - 5)), (_x, g) => (g > 0 ? 600 : 330)), name: 'Morning Run in Morioka' });
+    expect(s.name).toBe('Morning Run in Morioka');
+    expect(gpxForStorage(s)).not.toHaveProperty('name');
+    expect(gpxForStorage(s).climbing).toEqual(s.climbing);
+    const pub = gpxForPublic(s);
+    expect(pub).not.toHaveProperty('maxEleM');
+    expect(pub.climbs).toEqual([]);
+    expect(pub.climbing).toEqual(s.climbing);
+    const stopped = { ...s, elapsedSec: 3600, movingSec: 3300 };
+    expect(gpxTimeFor(stopped, 'race')).toEqual({ sec: 3600, which: 'elapsed' });
+    expect(gpxTimeFor(stopped, 'long_run')).toEqual({ sec: 3300, which: 'moving' });
   });
 
   it('elevation turning points need the threshold to turn', () => {

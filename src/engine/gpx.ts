@@ -310,6 +310,27 @@ export function readGpx(xml: string, options: Partial<GpxOptions> = {}): GpxSumm
   return summariseGpx(parsed, options);
 }
 
+/**
+ * The summary as saved on a performance: without the track's name, which often names a town ("Morning Run in …"),
+ * so nothing in the store points to where a pupil lives or trains.
+ */
+export function gpxForStorage(s: GpxSummary): GpxSummary {
+  const { name: _name, ...rest } = s;
+  return rest;
+}
+
+/** The summary in the public copy for pupils: only what the ratings need (no heights above sea level, no climb list). */
+export function gpxForPublic(s: GpxSummary): GpxSummary {
+  const { name: _name, minEleM: _min, maxEleM: _max, ...rest } = s;
+  return { ...rest, climbs: [] };
+}
+
+/** The time to use for a kind of result: races are timed start to finish, training runs on the move. */
+export function gpxTimeFor(s: GpxSummary, kind: string): { sec?: number; which: 'elapsed' | 'moving' } {
+  const race = kind === 'race' || kind === 'relay_leg' || kind === 'parkrun';
+  return race ? { sec: s.elapsedSec ?? s.movingSec, which: 'elapsed' } : { sec: s.movingSec ?? s.elapsedSec, which: 'moving' };
+}
+
 /** Plain words for the summary's flags, for the import screen. */
 export const GPX_FLAG_TEXT: Record<string, string> = {
   route: 'A planned route, not a recording: it has no time of its own (type the time).',
