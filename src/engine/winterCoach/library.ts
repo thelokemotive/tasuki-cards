@@ -559,8 +559,8 @@ export const WORKOUTS: Workout[] = [
     qualities: ['strength', 'achilles', 'patellar', 'power'],
     blocks: [
       { title: 'Knee and Achilles springs', minutes: 4, gym: [{ ex: 'skater' }, { ex: 'pogo', text: 'Low pogos: 2 × 15' }], note: 'Both sides equally: compare left and right.' },
-      { title: 'ACL and force pair (2–3 rounds)', minutes: 9, gym: [{ ex: 'squat', text: 'Goblet squat, only 2 hard sets (spare the ski legs)' }, { ex: 'nordic' }], bodyweight: [{ ex: 'squat', text: 'Single-leg squat to a box: 2 × 6–8 each leg' }, { ex: 'nordic' }] },
-      { title: 'Boot shield and core (2–3 rounds)', minutes: 7, gym: [{ ex: 'calf-straight', text: '1 set straight-knee' }, { ex: 'calf-bent', text: '2 sets bent-knee' }, { ex: 'dead-bug' }] },
+      { title: 'ACL and force pair (2–3 rounds)', minutes: 9, gym: [{ ex: 'squat', text: 'One set fewer than usual (spare the ski legs)' }, { ex: 'nordic' }], bodyweight: [{ ex: 'squat', text: 'Single-leg squat to a box: 2 × 6–8 each leg' }, { ex: 'nordic' }] },
+      { title: 'Boot shield and core (2–3 rounds)', minutes: 7, gym: [{ ex: 'calf-straight', text: 'First round straight-knee' }, { ex: 'calf-bent', text: 'Other rounds bent-knee' }, { ex: 'dead-bug' }] },
     ],
     source: 'Strength session 5 (winter, alpine skiers)',
   },
@@ -591,7 +591,7 @@ export const WORKOUTS: Workout[] = [
     qualities: ['strength', 'achilles', 'power'],
     blocks: [
       { title: 'Main pair (2–3 rounds)', minutes: 8, gym: [{ ex: 'squat' }, { ex: 'rdl' }], bodyweight: [{ ex: 'split-squat' }, { ex: 'bridge', text: 'Single-leg long-lever bridge: 3 × 8–10 each leg' }] },
-      { title: 'Calf, push, plank (2 rounds)', minutes: 6, gym: [{ ex: 'calf-straight', text: '1 round straight-knee, 1 round bent-knee' }, { ex: 'push-up' }, { ex: 'side-plank' }] },
+      { title: 'Calf, push, plank (2 rounds)', minutes: 6, gym: [{ ex: 'calf-straight', text: 'Round 1 straight-knee, round 2 bent-knee' }, { ex: 'push-up' }, { ex: 'side-plank' }] },
     ],
     source: 'Strength session 8 (express)',
   },
@@ -607,7 +607,7 @@ export const WORKOUTS: Workout[] = [
     blocks: [
       { title: 'Springs', minutes: 3, gym: [pogos] },
       { title: 'Legs (3 rounds)', minutes: 8, gym: [{ ex: 'split-squat' }, { ex: 'bridge' }] },
-      { title: 'Achilles and core (2 rounds)', minutes: 6, gym: [{ ex: 'calf-straight', text: 'Stair calf raises, slow 3-1-3' }, { ex: 'calf-bent' }, { ex: 'side-plank' }] },
+      { title: 'Achilles and core (2 rounds)', minutes: 6, gym: [{ ex: 'calf-straight', text: 'On a stair, slow 3-1-3' }, { ex: 'calf-bent' }, { ex: 'side-plank' }] },
       { title: 'Optional run', minutes: 0, gym: [{ ex: 'treadmill', text: '15–25 min easy run outside with 4 × 20 s strides (log it as a run too)' }], note: 'Only in daylight, somewhere safe, and tell a parent where you are going.' },
     ],
     source: 'Strength session 8, bodyweight version, plus the optional running bridge',
@@ -620,6 +620,12 @@ export const workout = (id: string): Workout | undefined => WORKOUTS.find((w) =>
 export function itemText(item: WorkoutItem, level: Level, bodyweight: boolean): { name: string; rx: string } {
   const e = exercise(item.ex);
   const bw = bodyweight && e.bodyweight !== 'Same' ? e.bodyweight : e.name;
-  if (item.text) return { name: bodyweight && item.ex !== 'treadmill' && e.bodyweight !== 'Same' ? `${e.name} (${e.bodyweight})` : e.name, rx: item.text };
-  return { name: bw, rx: `${e.rx[level - 1]} · ${EFFORT[level]}` };
+  const levelRx = `${e.rx[level - 1]} · ${EFFORT[level]}`;
+  if (item.text) {
+    // A note that already states sets × reps (or a treadmill set) stands alone; otherwise the runner's own
+    // level prescription follows it.
+    const complete = item.ex === 'treadmill' || /\d\s*×\s*\d/.test(item.text);
+    return { name: bodyweight && item.ex !== 'treadmill' && e.bodyweight !== 'Same' ? `${e.name} (${e.bodyweight})` : e.name, rx: complete ? item.text : `${item.text}: ${levelRx}` };
+  }
+  return { name: bw, rx: levelRx };
 }

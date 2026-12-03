@@ -189,6 +189,7 @@ export function TrainPage() {
     return (
       <WorkoutView
         workout={doing.workout}
+        code={`${doing.workout.card}${doing.tier}`}
         level={doing.tier === 3 ? 4 : doing.tier === 1 ? 1 : (Math.min(3, Math.max(2, level)) as 2 | 3)}
         bodyweight={prefs.bodyweight || holiday}
         easy={sug.easy}

@@ -62,6 +62,18 @@ export function HelpPage() {
         <p className="small muted">Set the season, the cards, km per session and the winter roster in <Link to="/settings?tab=white">Settings → White Season</Link>. The line formats are below.</p>
       </Panel>
 
+      <Panel title="Winter Coach (Train, gym desk, workout cards)">
+        <p>
+          Pupils open <strong>Train</strong>: today's card is picked from their ARM plates, age, 5 km time, ski or snowboard, what they did this week and which quality is slipping most. Their <strong>Winter Form</strong> shows how much of each stat they are keeping
+          (an estimate from detraining research; card ratings never change). Two short sessions a week on different days keep almost all of it. Every exercise has a bodyweight version and a demonstration link; staff on duty demonstrate.
+        </p>
+        <ul>
+          <li><Link to="/gym">Gym desk</Link>: credit a card to the runners who did it (coaches here; gym staff on the website, added in the account menu).</li>
+          <li><Link to="/cards?sheet=workouts">Workout cards</Link>: the laminated pack, one A4 page per card, gym and no-equipment versions.</li>
+          <li>Logs from runners set to "check each log" wait on <Link to="/">Home</Link>, where you can ask for evidence.</li>
+        </ul>
+      </Panel>
+
       <Panel title="Tasuki line format">
         <Markdown source={lineFormat} />
       </Panel>

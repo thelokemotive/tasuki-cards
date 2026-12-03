@@ -12,7 +12,7 @@ function DemoLink({ url, publisher, adFree }: { url: string; publisher: string; 
   );
 }
 
-export function WorkoutView({ workout, level, bodyweight, easy, onDone, onClose }: { workout: Workout; level: Level; bodyweight: boolean; easy: boolean; onDone: () => void; onClose: () => void }) {
+export function WorkoutView({ workout, code, level, bodyweight, easy, onDone, onClose }: { workout: Workout; code: string; level: Level; bodyweight: boolean; easy: boolean; onDone: () => void; onClose: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const steps = workout.blocks.length + 2;
@@ -20,7 +20,7 @@ export function WorkoutView({ workout, level, bodyweight, easy, onDone, onClose 
     <div className="tw" data-testid="workout-view">
       <div className="row-between">
         <h2 className="tw-title">
-          <span className="tw-code">{workout.card}</span> {workout.title}
+          <span className="tw-code">{code}</span> {workout.title}
         </h2>
         <button className="btn btn-sm" onClick={onClose}>
           Back
@@ -78,7 +78,7 @@ export function WorkoutView({ workout, level, bodyweight, easy, onDone, onClose 
                   </button>
                   {open === key && (
                     <div className="tw-ex-body small">
-                      {!bodyweight && <div className="muted">Kit: {e.kit}. No kit: {e.bodyweight}.</div>}
+                      {!bodyweight && e.bodyweight !== 'Same' && <div className="muted">Kit: {e.kit}. No kit: {e.bodyweight}.</div>}
                       <ul>
                         {e.cues.map((c) => (
                           <li key={c}>{c}</li>

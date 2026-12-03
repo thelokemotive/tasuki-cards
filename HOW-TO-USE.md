@@ -85,6 +85,14 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 4. **Coach radar:** have a quiet word with anyone listed ("!", quiet for 2 weeks, 4+ sessions, Summit without a pass). Never project or print it.
 5. **Every ~4 weeks:** after the ARM Upgrade Clinic, add Summit passes with `# summit | date` (or on the athlete page). Medical freezes: `# freeze: medical | date` or **Apply freeze…**.
 
+## 4d. Winter Coach (pupils' Train page, gym desk, workout cards)
+
+- **Pupils:** website → **Train** (💪). It picks today's card from their level, sport and week, shows their **Winter Form** (how much of each stat they are keeping), runs them through the warm-up, exercises (with demonstration links) and wind-down, then logs it. Holiday runs: **Log a run outside**.
+- **Gym staff:** add them in the account menu (top right) → **Gym staff**. They sign in, open **Gym desk**, tick the runners, tap the card they did (the code on the laminated card) and **Credit**.
+- **Laminated pack:** Cards & Print → **Workout cards**: print, laminate, leave at the gym desk.
+- **Trust:** everyone's logs are saved automatically. For a runner you want to check, Edit details → **App logs: Check each log**; their logs wait on **Home**, where you can **Ask for evidence**.
+- **Reminders:** the same three opt-in slots, with Winter Coach wording in White Season (never after school-night bedtime, never once the week is kept).
+
 ## 5. The fun bits (Yama)
 
 - **The Silly Lab**: athlete page → Edit avatar. Hats, faces, mouths, things to hold, running buddies, feet, backs and trails, or **🎲 Surprise me**. Some items are earned (the crown for Gold, the halo for an 8-week streak, rocket boots for SPD 80+).
