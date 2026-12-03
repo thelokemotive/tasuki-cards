@@ -619,6 +619,7 @@ export const workout = (id: string): Workout | undefined => WORKOUTS.find((w) =>
 /** The prescription for one item at a level, in the gym or bodyweight only. */
 export function itemText(item: WorkoutItem, level: Level, bodyweight: boolean): { name: string; rx: string } {
   const e = exercise(item.ex);
-  if (item.text) return { name: bodyweight && item.ex !== 'treadmill' ? `${e.name} (${e.bodyweight})` : e.name, rx: item.text };
-  return { name: bodyweight ? e.bodyweight : e.name, rx: `${e.rx[level - 1]} · ${EFFORT[level]}` };
+  const bw = bodyweight && e.bodyweight !== 'Same' ? e.bodyweight : e.name;
+  if (item.text) return { name: bodyweight && item.ex !== 'treadmill' && e.bodyweight !== 'Same' ? `${e.name} (${e.bodyweight})` : e.name, rx: item.text };
+  return { name: bw, rx: `${e.rx[level - 1]} · ${EFFORT[level]}` };
 }

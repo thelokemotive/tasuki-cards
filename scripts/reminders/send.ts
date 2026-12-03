@@ -35,7 +35,11 @@ async function fromFirestore(db: Firestore): Promise<Inputs> {
   const chunks = await Promise.all(Array.from({ length: parts }, (_, i) => db.doc(`public/pack-${i}`).get()));
   const pack = gunzipSync(Buffer.concat(chunks.map((c) => Buffer.from(c.data()!.data as Uint8Array)))).toString('utf8');
   const devices = (await db.collection('reminders').get()).docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DeviceDoc, 'id'>) }));
-  const pending = (await db.collection('inbox').select('athleteId', 'date').get()).docs.map((d) => d.data() as PendingLog);
+  const pending = [
+    ...(await db.collection('inbox').select('athleteId', 'date').get()).docs.map((d) => d.data() as PendingLog),
+    // Winter Coach logs waiting for a coach's device also count as done this week.
+    ...(await db.collection('trainlog').select('athleteId', 'date').get()).docs.map((d) => d.data() as PendingLog),
+  ];
   return { pack, devices, pending, settings: { reminders: settings.reminders === true, vapidKey: settings.vapidKey, pupilView: access?.pupilView !== false } };
 }
 

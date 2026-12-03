@@ -11,21 +11,48 @@ import { buildCardData } from '../cards/cardData';
 import { PrintSheets, CARDS_PER_SHEET } from '../cards/PrintSheet';
 import { fullName } from '../../engine/display';
 import { GymSheets } from '../cards/GymSheet';
+import { WorkoutCards } from '../cards/WorkoutCards';
+import { WORKOUTS } from '../../engine/winterCoach/library';
 import { gymSheetPages, gymSheetRows, gymSheetWeeks, type GymSheetRow } from '../../engine/gymSheet';
 import { seasonWeeks, whiteWeekKind } from '../../engine/white';
 import { formatLongDate, isoWeek, weekMonday } from '../../engine/dates';
 
 /** What to print: trading cards, or the White Season Gym Log sheet. */
-function StudioSwitch({ value }: { value: 'cards' | 'gym' }) {
+function StudioSwitch({ value }: { value: 'cards' | 'gym' | 'workouts' }) {
   return (
-    <Seg<'cards' | 'gym'>
+    <Seg<'cards' | 'gym' | 'workouts'>
       value={value}
-      onChange={(v) => navigate(v === 'gym' ? '/cards?sheet=gym' : '/cards')}
+      onChange={(v) => navigate(v === 'cards' ? '/cards' : `/cards?sheet=${v}`)}
       options={[
         { value: 'cards', label: 'Trading cards' },
         { value: 'gym', label: 'Gym Log sheet (White Season)' },
+        { value: 'workouts', label: 'Workout cards (laminated pack)' },
       ]}
     />
+  );
+}
+
+/** The laminated Winter Coach workout pack: a cover page and one A4 page per card. */
+function WorkoutCardStudio() {
+  const { config } = useData();
+  return (
+    <div className="stack">
+      <div className="no-print stack">
+        <PageHeader
+          title="Cards & Print Studio"
+          subtitle="Winter Coach workout cards: a cover page and one A4 portrait page per card. Print at 100% with Background graphics, then laminate. Print as many packs as you need."
+          actions={
+            <button className="btn btn-primary btn-lg" onClick={() => window.print()} data-testid="print-workouts">
+              Print {WORKOUTS.length + 1} pages
+            </button>
+          }
+        />
+        <Panel>
+          <StudioSwitch value="workouts" />
+        </Panel>
+      </div>
+      <WorkoutCards workouts={WORKOUTS} config={config} />
+    </div>
   );
 }
 
@@ -110,6 +137,7 @@ type Mode = 'all' | 'inform' | 'year' | 'pick';
 export function PrintStudioPage() {
   const route = useRoute();
   if (route.query.get('sheet') === 'gym') return <GymSheetStudio />;
+  if (route.query.get('sheet') === 'workouts') return <WorkoutCardStudio />;
   return <CardStudio />;
 }
 

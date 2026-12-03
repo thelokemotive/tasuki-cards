@@ -62,7 +62,7 @@ export function WorkoutView({ workout, level, bodyweight, easy, onDone, onClose 
             <h3>
               <label className="check">
                 <input type="checkbox" checked={ticked.has(n)} onChange={() => setTicked((t) => new Set(t.has(n) ? [...t].filter((x) => x !== n) : [...t, n]))} /> {b.title}
-                {b.minutes ? <span className="muted tiny"> · {b.minutes} min</span> : null}
+                {b.minutes && !/min/.test(b.title) ? <span className="muted tiny"> · {b.minutes} min</span> : null}
               </label>
             </h3>
             {b.note && <p className="small tw-note">{b.note}</p>}

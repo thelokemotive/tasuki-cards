@@ -166,6 +166,25 @@ try {
     }
   }
 
+  // 4. Winter Coach laminated workout pack: one A4 portrait page per card plus a cover, nothing cut off.
+  await page.emulateMediaType('screen');
+  await page.goto(`${url}#/cards?sheet=workouts`, { waitUntil: 'load' });
+  await page.waitForSelector('.wc-page', { timeout: 15000 });
+  await page.emulateMediaType('print');
+  await new Promise((r) => setTimeout(r, 400));
+  const wc = await page.evaluate(() => {
+    const pages = [...document.querySelectorAll('.wc-page')];
+    const over = pages.filter((p) => p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2).map((p) => p.getAttribute('data-workout') ?? 'cover');
+    return { pages: pages.length, over };
+  });
+  check('Workout cards: nothing cut off on any page', wc.over.length === 0, wc.over.join(', '));
+  const wpdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, scale: 1 });
+  writeFileSync(join(outDir, 'workout-cards.pdf'), wpdf);
+  const wpages = ((Buffer.from(wpdf).toString('latin1')).match(/\/Type\s*\/Page[^s]/g) || []).length;
+  check('Workout cards: one PDF page per card (A4 portrait)', wpages === wc.pages, `${wpages} PDF pages for ${wc.pages} cards`);
+  const firstCard = await page.$('.wc-page[data-workout]');
+  if (firstCard) await firstCard.screenshot({ path: join(outDir, 'workout-card.png') });
+
   await page.emulateMediaType('screen');
   await page.screenshot({ path: join(outDir, 'print-studio.png'), fullPage: false });
   check('no page errors', errors.length === 0, errors.join('\n'));

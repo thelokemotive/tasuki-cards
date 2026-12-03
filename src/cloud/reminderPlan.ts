@@ -9,7 +9,49 @@ import { isCircuitPerf } from '../engine/streak';
 import { winterWeeks } from '../engine/winter';
 import { waysToKeep } from '../engine/trail';
 import { defaultCompanion, isSpiritId } from '../engine/spirits';
-import { reminderFor, type ReminderMessage, type ReminderPrefs, type ReminderSlot } from '../engine/reminders';
+import { reminderFor, type ReminderMessage, type ReminderPrefs, type ReminderSlot, type WhiteReminder } from '../engine/reminders';
+import type { AthleteDerived } from '../engine/derive';
+import type { Config } from '../engine/config';
+import { daysBetween, weekMonday } from '../engine/dates';
+import { inWhiteSeason } from '../engine/white';
+import { formToday, isHolidayWeek } from '../engine/winterCoach/athlete';
+import { maturityOf } from '../engine/winterCoach/form';
+import { suggest } from '../engine/winterCoach/plan';
+
+const STAT_NAME: Record<string, string> = { END: 'Endurance', SPD: 'Speed', CLB: 'Climbing', DSC: 'Descending', ARM: 'Armour' };
+
+/** The Winter Coach part of a reminder, from the public copy (sessions as date + card only). */
+export function whiteReminderInput(d: AthleteDerived, pending: PendingLog[], today: ISODate, config: Config): WhiteReminder | undefined {
+  if (!d.form || !inWhiteSeason(today, config.winter.season)) return undefined;
+  const monday = weekMonday(isoWeek(today));
+  const extra = pending.filter((p) => p.athleteId === d.athlete.id && p.date > d.form!.asOf).map((p) => ({ date: p.date, card: 'X' as const }));
+  const done = [...d.form.done, ...extra];
+  const sessions = new Set(done.filter((x) => x.date >= monday && x.date <= today).map((x) => x.date)).size;
+  const last = done.reduce((a, x) => (x.date > a ? x.date : a), '');
+  const view = formToday(d.form, extra, today, config.winter.season.end);
+  const slip = view.stats.map((s) => ({ name: STAT_NAME[s.stat] ?? s.stat, now: s.now, skip: s.skip, drop: s.now - s.skip })).sort((a, b) => b.drop - a.drop)[0];
+  const a = d.athlete;
+  const sug = suggest({
+    athlete: { yearGroup: a.yearGroup, sex: a.sex, summitPass: !!a.summitPass, plates: { ankle: d.ratings.arm.ankle, calf: d.ratings.arm.calf, control: d.ratings.arm.control }, fiveKSec: d.prediction?.predictedSec },
+    maturity: d.form.maturity ?? maturityOf(a.yearGroup, a.sex),
+    sport: a.winterSport ?? d.form.sport,
+    today,
+    done,
+    bodyweightOnly: false,
+    holiday: isHolidayWeek(today, config),
+    form: view.state,
+    weeklyTarget: config.winter.minDaysPerWeek,
+    weeklyCap: config.winter.weeklyCap,
+  });
+  return {
+    sessions,
+    target: config.winter.minDaysPerWeek,
+    holiday: isHolidayWeek(today, config),
+    daysSinceLast: last ? daysBetween(last, today) : daysBetween(config.winter.season.start, today),
+    slip: slip && slip.drop > 0 ? { name: slip.name, now: slip.now, skip: slip.skip } : undefined,
+    card: sug.workout ? `${sug.code} ${sug.workout.title} (${sug.workout.minutes} min)` : undefined,
+  };
+}
 
 export interface DeviceDoc {
   id: string;
@@ -69,6 +111,7 @@ export function planReminders(pub: PublicData, devices: DeviceDoc[], pending: Pe
       ways: waysToKeep(config),
       milestones: config.streak.milestones,
       prefs: dev.prefs,
+      white: whiteReminderInput(d, pending, today, config),
     });
     if (!message) {
       out.quiet++;
