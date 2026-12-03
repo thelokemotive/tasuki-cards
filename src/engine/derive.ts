@@ -13,6 +13,8 @@ import { badgeRow, computeBadges } from './badges';
 import { computeAvatarUnlocks, type AvatarUnlocks } from './avatarUnlocks';
 import { predictFiveK, type Prediction } from './predict';
 import { computeWinter, type WinterSummary } from './winter';
+import { winterForm, type WinterForm } from './winterCoach/athlete';
+import { addDays } from './dates';
 import { computeWhite, inWhiteSeason, inWinterProgramme, pausedDaysAfter, teamEkiden, whiteStreakStates, winterBadges, type TeamEkiden, type WhiteSummary, type WinterBadge } from './white';
 
 /** Badges shown on the card's badge row (spec 5: "badge row (up to 5 icons)"). */
@@ -44,6 +46,8 @@ export interface AthleteDerived {
   white?: WhiteSummary;
   /** Cosmetic winter badges (Comeback Thaw, All Four, Holiday Hero, Winter Ekiden Finisher). */
   winterBadges: WinterBadge[];
+  /** Winter Coach: estimated Winter Form and forecasts (winter roster, during and after White Season). */
+  form?: WinterForm;
 }
 
 export interface Derived {
@@ -139,6 +143,7 @@ export function deriveAll(snapshot: DataSnapshot, asOf: ISODate, configOverride?
       winter,
       white,
       winterBadges: winterBadges(white, config, ekiden),
+      form: white ? winterForm({ athlete, perfs: own, ratings, config, asOf, preSeason5k: predictFiveK(athlete, own, lookup, config, addDays(config.winter.season.start, -1))?.predictedSec }) : undefined,
     });
   }
 
