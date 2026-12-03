@@ -2,7 +2,7 @@
 // level from the hop, and old config versions reproducing old ratings. Fictional athletes only.
 import { describe, expect, it } from 'vitest';
 import type { Athlete, Performance } from '../types';
-import { ARM_S0_MIGRATION, armS0Migration, currentConfig, DEFAULT_CONFIG, preArmS0Rules, withDefaults, type Config } from './config';
+import { ARM_S0_MIGRATION, armS0Migration, currentConfig, DEFAULT_CONFIG, preArmS0Rules, preKilianRules, withDefaults, type Config } from './config';
 import { armLevelsFromTest, armSummary, armTestDetail, nextLevelTarget, plateLine, stampArm, weakerSide } from './arm';
 import { makeLookup } from './perf';
 import { computeAthleteRatings } from './stats';
@@ -11,7 +11,14 @@ import { explainStat } from './explain';
 import { deriveAll } from './derive';
 import { emptySnapshot } from '../store/Store';
 
-const cfg = DEFAULT_CONFIG;
+const cfg = preKilianRules(DEFAULT_CONFIG); // The 19 Nov rules; the Kilian scale is tested in armKilian.test.ts
+/** A stored version as written before the Kilian scale: no scale key at all. */
+const beforeKilian = (): Config => {
+  const c = JSON.parse(JSON.stringify(cfg)) as Config;
+  delete (c.arm as Partial<Config['arm']>).scale;
+  delete (c.arm as Partial<Config['arm']>).kilian;
+  return c;
+};
 const AS_OF = '2026-11-20';
 const lookup = makeLookup([], []);
 
@@ -160,7 +167,7 @@ describe('pistol mastery', () => {
 describe('earlier config versions reproduce earlier ratings', () => {
   const old = { ankleCm: 11, calfReps: 18, storkSec: 22 };
   it('a stored version from before Season 0 reads as the stork rules', () => {
-    const stored = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as Config;
+    const stored = beforeKilian();
     delete (stored.arm as Partial<Config['arm']>).plate3;
     stored.arm.calfReps = [10, 15, 20, 25, 30];
     const v = withDefaults(stored);
@@ -179,7 +186,7 @@ describe('earlier config versions reproduce earlier ratings', () => {
 
 describe('armS0Migration', () => {
   const stored = (): Config => {
-    const c = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as Config;
+    const c = beforeKilian();
     delete (c.arm as Partial<Config['arm']>).plate3;
     c.arm.calfReps = [10, 15, 20, 25, 30];
     return c;
@@ -242,7 +249,7 @@ describe('the Armour guide', () => {
 
 describe('records and config versions from the 18 Nov 2026 build (Stork + Hop & Freeze gate)', () => {
   const nov18 = (): Config => {
-    const c = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as Config;
+    const c = beforeKilian();
     delete (c.arm as Partial<Config['arm']>).plate3;
     c.arm.storkSec = [3, 6, 10, 15];
     c.arm.hopGateCm = 120;

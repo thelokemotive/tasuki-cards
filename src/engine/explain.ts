@@ -11,7 +11,7 @@ import { formatLongDate, formatShortDate } from './dates';
 import { displayName } from './display';
 import { formatPace, formatTime } from './format';
 import { resolveContext, type Lookup, type PerfContext } from './perf';
-import { bleepPercentile, bleepRow, fixedAgeAdjustment, perfFeeds, UNSCORED } from './scoring';
+import { armEffectiveLevel, bleepPercentile, bleepRow, fixedAgeAdjustment, freshFor, perfFeeds, scoreFor, UNSCORED } from './scoring';
 import { navReferenceFor } from './stats';
 import { BLEEP_PERCENTILES } from './config';
 import { BENCHMARK_NOTE_PREFIX } from './benchmark';
@@ -104,16 +104,50 @@ function effortText(ctx: PerfContext, dEff: number): string {
   return `${km(ctx.distanceKm)}${climb}${terrain} = ${km(dEff)} effort`;
 }
 
-function freshnessText(ps: PerfScore, config: Config): string {
+function freshnessText(ps: PerfScore, config: Config, key: RatingKey = 'RACE'): string {
   const f = config.freshness;
   const months = `${ps.monthsOld} month${ps.monthsOld === 1 ? '' : 's'} old`;
-  if (ps.score == null || ps.fresh == null) return '';
+  const score = scoreFor(ps, key);
+  const fresh = freshFor(ps, key);
+  if (score == null || fresh == null) return '';
   if (ps.penalty === 0) return `The result is ${months}, so there is no freshness penalty (results count in full for ${f.decayGraceMonths} months).`;
-  return `The result is ${months}: ${ps.penalty} point${ps.penalty === 1 ? '' : 's'} off for freshness (${f.decayPointsPerMonth} a month after the first ${f.decayGraceMonths} months), so ${ps.score} becomes ${ps.fresh}.`;
+  return `The result is ${months}: ${ps.penalty} point${ps.penalty === 1 ? '' : 's'} off for freshness (${f.decayPointsPerMonth} a month after the first ${f.decayGraceMonths} months), so ${score} becomes ${fresh}.`;
+}
+
+/** END's and CLB's own working for a long effort or a hill run (PerfScore.byStat), after the Run Score sentence. */
+function creditText(ps: PerfScore, key: RatingKey, w: Who, config: Config): string {
+  if (key !== 'END' && key !== 'CLB') return '';
+  const own = ps.byStat?.[key];
+  if (!own) return '';
+  const k = own.working;
+  const { max, anchorAG } = config.runScore;
+  const x = (v: number) => `× ${v.toFixed(2)}`;
+  const parts: string[] = [];
+  if (k.split) {
+    const sp = k.split;
+    parts.push(
+      `${key} is scored on the GPX climbs alone: ${km(sp.horizKm)} and ${Math.round(sp.gainM)} m up in ${formatTime(sp.sec)}, a ${km(sp.effortKm)} effort (${config.clb.split.kmPer100m} km for each 100 m of climb). The world-standard time for ${w.aPerson(ps.age)} at ${km(sp.effortKm)} is ${formatTime(sp.standardSec)}: a climbing age grade of ${pct(k.ageGrade)}.`,
+    );
+  }
+  const credits: string[] = [];
+  if (k.durability !== 1) {
+    const typical = k.durabilityTypical ?? 1;
+    const bonus = k.durabilityBonus ?? 1;
+    const d = config.end.durability;
+    const capped = Math.abs(typical * bonus - k.durability) > 1e-9;
+    credits.push(
+      `durability ${x(k.durability)}: a typical club runner slows at Riegel ${d.typicalExponent}, more than the world standard, which is built from the best runners (${x(typical)} over ${km(ps.dEff ?? 0)}), and the distance bonus grows the further you go (${x(bonus)})${capped ? `, capped at ${d.maxCredit}` : ''}`,
+    );
+  }
+  if (k.vertical !== 1) credits.push(`vertical ${x(k.vertical)} for ${Math.round(k.climbM ?? 0)} m of climb (the bigger the climb, the bigger the credit)`);
+  if (credits.length) parts.push(`${key} credits: ${credits.join('; ')}.`);
+  const raw = (max * k.creditedAgeGrade) / anchorAG;
+  parts.push(`${key} = ${max} × ${pct(k.ageGrade)}${k.durability !== 1 ? ` ${x(k.durability)}` : ''}${k.vertical !== 1 ? ` ${x(k.vertical)}` : ''} ÷ ${pct(anchorAG).replace('.0%', '%')} = ${num1(raw)} → ${own.score}${raw > max ? ` (capped at ${max})` : ''}.`);
+  return parts.join(' ');
 }
 
 /** The calculation for one scored performance, in one or two sentences. */
-function scoreWorking(ctx: PerfContext, ps: PerfScore, d: AthleteDerived, w: Who, config: Config, lookup: Lookup): string {
+function scoreWorking(ctx: PerfContext, ps: PerfScore, d: AthleteDerived, w: Who, config: Config, lookup: Lookup, key: RatingKey = 'RACE'): string {
   const p = ctx.perf;
   const { max, anchorAG } = config.runScore;
   if (ps.score == null) return '';
@@ -166,7 +200,9 @@ function scoreWorking(ctx: PerfContext, ps: PerfScore, d: AthleteDerived, w: Who
     return `${ctx.course.name} is scored against a fixed benchmark${ref}: the 99-point time for open ${d.athlete.sex === 'F' ? 'women' : 'men'} is ${formatTime(t99)}. For ${w.aPerson(ps.age)} the age adjustment is × ${adj.toFixed(3)}, so the 99-point time is ${formatTime(own)}. ${w.name} ran ${formatTime(p.timeSec)}: ${max} × ${formatTime(own)} ÷ ${formatTime(p.timeSec)} = ${num1((max * own) / p.timeSec)} → ${ps.score}.`;
   }
   if (ps.standardSec == null || ps.ageGrade == null || ps.dEff == null) return '';
-  return `${effortText(ctx, ps.dEff)}. The world-standard time for ${w.aPerson(ps.age)} at ${km(ps.dEff)} is ${formatTime(ps.standardSec)}. ${w.name} ran ${formatTime(p.timeSec)}, an age grade of ${pct(ps.ageGrade)}. Run Score = ${max} × ${pct(ps.ageGrade)} ÷ ${pct(anchorAG).replace('.0%', '%')} = ${num1((max * ps.ageGrade) / anchorAG)} → ${ps.score}${(max * ps.ageGrade) / anchorAG > max ? ` (capped at ${max})` : ''}.`;
+  const base = `${effortText(ctx, ps.dEff)}. The world-standard time for ${w.aPerson(ps.age)} at ${km(ps.dEff)} is ${formatTime(ps.standardSec)}. ${w.name} ran ${formatTime(p.timeSec)}, an age grade of ${pct(ps.ageGrade)}. Run Score = ${max} × ${pct(ps.ageGrade)} ÷ ${pct(anchorAG).replace('.0%', '%')} = ${num1((max * ps.ageGrade) / anchorAG)} → ${ps.score}${(max * ps.ageGrade) / anchorAG > max ? ` (capped at ${max})` : ''}.`;
+  const credit = creditText(ps, key, w, config);
+  return credit ? `${base} ${credit}` : base;
 }
 
 interface Item {
@@ -188,31 +224,34 @@ function intendedFor(key: RatingKey, d: AthleteDerived, config: Config, lookup: 
     });
 }
 
-function rank(a: Item, b: Item): number {
-  return (b.ps.fresh ?? -1) - (a.ps.fresh ?? -1) || (b.ps.score ?? -1) - (a.ps.score ?? -1) || (a.perf.date < b.perf.date ? 1 : a.perf.date > b.perf.date ? -1 : 0);
+/** Best first for one stat: today's score, then the score before freshness, then the more recent. */
+function rankFor(key: RatingKey): (a: Item, b: Item) => number {
+  return (a, b) => (freshFor(b.ps, key) ?? -1) - (freshFor(a.ps, key) ?? -1) || (scoreFor(b.ps, key) ?? -1) - (scoreFor(a.ps, key) ?? -1) || (a.perf.date < b.perf.date ? 1 : a.perf.date > b.perf.date ? -1 : 0);
 }
 
 function considered(key: RatingKey, items: Item[], stat: StatValue, config: Config): ConsideredResult[] {
   const used = new Set(stat.basis?.perfIds ?? []);
   const shieldId = stat.shielded ? stat.basis?.perfIds[0] : undefined;
   const best = items.find((i) => used.has(i.perf.id) && i.perf.id !== shieldId) ?? items.find((i) => used.has(i.perf.id));
-  const out = [...items].sort(rank).map((i): ConsideredResult => {
-    const base = { perfId: i.perf.id, date: i.perf.date, label: labelOf(i.ctx), score: i.ps.score, fresh: i.ps.fresh };
+  const sf = (i: Item | undefined) => (i ? scoreFor(i.ps, key) : undefined);
+  const ff = (i: Item | undefined) => (i ? freshFor(i.ps, key) : undefined);
+  const out = [...items].sort(rankFor(key)).map((i): ConsideredResult => {
+    const base = { perfId: i.perf.id, date: i.perf.date, label: labelOf(i.ctx), score: sf(i), fresh: ff(i) };
     const ps = i.ps;
     if (i.perf.id === shieldId) return { ...base, status: 'shield', reason: `Growth Shield: best in the last ${config.growthShield.windowMonths} months` };
     if (used.has(i.perf.id)) return { ...base, status: 'used', reason: key === 'RACE' ? 'one of the top three' : key === 'ARM' ? 'sets a best level' : 'used' };
     if (ps.unscoredReason === UNSCORED.unverified) return { ...base, status: 'unverified', reason: 'waiting to be verified' };
     if (ps.unscoredReason === UNSCORED.future) return { ...base, status: 'future', reason: 'after the as-of date' };
     if (ps.unscoredReason) return { ...base, status: 'not_scored', reason: ps.unscoredReason };
-    if (ps.expired || ps.fresh == null) return { ...base, status: 'expired', reason: `over ${config.freshness.expireMonths} months old` };
+    if (ps.expired || base.fresh == null) return { ...base, status: 'expired', reason: `over ${config.freshness.expireMonths} months old` };
     if (key === 'ARM') return { ...base, status: 'outside_window', reason: ps.monthsOld >= config.arm.windowMonths ? `outside the ${config.arm.windowMonths}-month window` : 'no better level than the tests used' };
-    if (key === 'RACE') return { ...base, status: 'not_top3', reason: `not in the top three (${ps.fresh})` };
-    const bf = best?.ps.fresh;
-    if (bf != null && ps.score != null && ps.score >= (best?.ps.score ?? 0) && ps.fresh < bf) {
-      return { ...base, status: 'older', reason: `older: ${ps.score} before freshness, ${ps.fresh} after` };
+    if (key === 'RACE') return { ...base, status: 'not_top3', reason: `not in the top three (${base.fresh})` };
+    const bf = ff(best);
+    if (bf != null && base.score != null && base.score >= (sf(best) ?? 0) && base.fresh < bf) {
+      return { ...base, status: 'older', reason: `older: ${base.score} before freshness, ${base.fresh} after` };
     }
-    if (bf != null && ps.fresh === bf) return { ...base, status: 'lower', reason: `equal (${ps.fresh}): the more recent result wins` };
-    return { ...base, status: 'lower', reason: bf != null ? `lower (${ps.fresh} against ${bf})` : `lower (${ps.fresh})` };
+    if (bf != null && base.fresh === bf) return { ...base, status: 'lower', reason: `equal (${base.fresh}): the more recent result wins` };
+    return { ...base, status: 'lower', reason: bf != null ? `lower (${base.fresh} against ${bf})` : `lower (${base.fresh})` };
   });
   return out;
 }
@@ -222,9 +261,19 @@ function pathwayText(key: StatKey, config: Config): string {
     case 'SPD':
       return config.spd.allowRaces ? `SPD is the best of the Circuit and any verified race, relay leg or parkrun of up to ${config.spd.raceMaxKmEff} km effort.` : 'SPD is the best Circuit score.';
     case 'END':
-      return `END is the better of the bleep test and the best verified race, relay leg, parkrun or long run of ${config.end.longRunMinKmEff} km effort or more.`;
-    case 'CLB':
-      return config.clb.allowRaces ? `CLB is the best climb-course score, or any verified race or long run with at least ${config.clb.raceMinClimbM} m of climb and ${config.clb.raceMinClimbPerKm} m per km.` : 'CLB is the best climb-course score.';
+      return `END is the better of the bleep test and the best verified race, relay leg, parkrun or long run of ${config.end.longRunMinKmEff} km effort or more.${
+        config.end.durability.enabled
+          ? ` Longer runs earn more: a run over ${config.end.durability.pivotKm} km effort is compared with a typical club runner, who slows down more than the world's best as races get longer, and gets a distance bonus that grows the further it goes.`
+          : ''
+      }`;
+    case 'CLB': {
+      if (!config.clb.allowRaces) return 'CLB is the best climb-course score.';
+      const c = config.clb;
+      const big = c.bigClimb.enabled ? `, or at least ${c.bigClimb.minClimbM} m at ${c.bigClimb.minPerKm} m per km (a big mountain race)` : '';
+      const split = c.split.enabled ? ` A GPX recording with at least ${c.split.minGainM} m of timed climbing is scored on its climbs alone.` : '';
+      const credit = c.vertical.enabled ? ' Bigger climbs and longer races earn more (vertical and durability credits).' : '';
+      return `CLB is the best climb-course score, or any verified race or long run with at least ${c.raceMinClimbM} m of climb and ${c.raceMinClimbPerKm} m per km${big}.${split}${credit}`;
+    }
     case 'DSC':
       return 'DSC is the best clean run on a descent course, scored against the course benchmark.';
     case 'NAV':
@@ -270,9 +319,22 @@ function armWorking(d: AthleteDerived, items: Item[], stat: StatValue, config: C
   }
   const out = [`${w.name}'s best levels: ${parts.join('; ')}.`];
   if (!stat.locked && levels.ankle != null && levels.calf != null && levels.control != null) {
-    const sum = levels.ankle + levels.calf + levels.control;
     const { min, max } = config.runScore;
-    out.push(`ARM = ${min} + (${sum} − 3) × ${max - min} ÷ 12 = ${num1(min + ((sum - 3) * (max - min)) / 12)} → ${stat.current}. ARM has no freshness penalty: the ${config.arm.windowMonths}-month window replaces it.${levels.controlInterim ? ' Marked provisional while the control level is interim.' : ''}`);
+    const tail = ` ARM has no freshness penalty: the ${config.arm.windowMonths}-month window replaces it.${levels.controlInterim ? ' Marked provisional while the control level is interim.' : ''}`;
+    if (config.arm.scale === 'kilian') {
+      const k = config.arm.kilian;
+      const lv = { ankle: levels.ankle, calf: levels.calf, control: levels.control };
+      const e = armEffectiveLevel(lv, config);
+      const [wa, wc, wt] = k.weights;
+      const weakest = Math.min(lv.ankle, lv.calf, lv.control);
+      const total = wa + wc + wt + k.weakestWeight;
+      out.push(
+        `Effective level = (${wa} × ankle ${lv.ankle} + ${wc} × calf ${lv.calf} + ${wt} × control ${lv.control} + ${k.weakestWeight} × weakest ${weakest}) ÷ ${total} = ${e.toFixed(2)}. ARM = ${min} + ${max - min} × ((${e.toFixed(2)} − 1) ÷ 4)^${k.curve} = ${num1(min + (max - min) * Math.pow((e - 1) / 4, k.curve))} → ${stat.current}: all level 3 is about 59, all level 4 about 77, and only level 5 on every plate reaches ${max}.${tail}`,
+      );
+    } else {
+      const sum = levels.ankle + levels.calf + levels.control;
+      out.push(`ARM = ${min} + (${sum} − 3) × ${max - min} ÷ 12 = ${num1(min + ((sum - 3) * (max - min)) / 12)} → ${stat.current}.${tail}`);
+    }
   }
   return out;
 }
@@ -303,19 +365,19 @@ export function explainStat(d: AthleteDerived, key: RatingKey, config: Config, l
     const sum = used.reduce((s, i, k) => s + (weights[k] ?? 0) * (i.ps.fresh ?? 0), 0);
     if (used.length > 1) paragraphs.push(`RACE = ${used.map((i, k) => `${Math.round((weights[k] ?? 0) * 100)}% × ${i.ps.fresh} (${placeOf(i.ctx)}, ${formatShortDate(i.perf.date)})`).join(' + ')} = ${num1(sum)} → ${stat.value}.`);
     for (const i of used) {
-      const wk = scoreWorking(i.ctx, i.ps, d, w, config, lookup);
+      const wk = scoreWorking(i.ctx, i.ps, d, w, config, lookup, 'RACE');
       if (wk) paragraphs.push(`${placeOf(i.ctx)} (${formatLongDate(i.perf.date)}): ${wk} ${freshnessText(i.ps, config)}`.trim());
     }
   } else {
     const shieldId = stat.shielded ? stat.basis?.perfIds[0] : undefined;
     const bestId = stat.shielded ? stat.basis?.perfIds.find((id) => id !== shieldId) ?? shieldId : stat.basis?.perfIds[0];
     // With the shield on, the current value comes from the best fresh result, not from the peak.
-    const best = stat.shielded ? [...items].filter((i) => i.ps.fresh != null && i.ps.feeds.includes(key)).sort(rank)[0] : items.find((i) => i.perf.id === bestId);
+    const best = stat.shielded ? [...items].filter((i) => freshFor(i.ps, key) != null && i.ps.feeds.includes(key)).sort(rankFor(key))[0] : items.find((i) => i.perf.id === bestId);
     if (best) {
       paragraphs.push(`${key} ${stat.current} comes from ${placeOf(best.ctx)} on ${formatLongDate(best.perf.date)}.`);
-      const wk = scoreWorking(best.ctx, best.ps, d, w, config, lookup);
+      const wk = scoreWorking(best.ctx, best.ps, d, w, config, lookup, key);
       if (wk) paragraphs.push(wk);
-      const fr = freshnessText(best.ps, config);
+      const fr = freshnessText(best.ps, config, key);
       if (fr) paragraphs.push(fr);
     }
   }

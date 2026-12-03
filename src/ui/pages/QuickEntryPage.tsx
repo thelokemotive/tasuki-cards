@@ -1,7 +1,7 @@
 // Quick Entry (spec 4.1): one phone-friendly screen with a live preview before saving.
 import './quickEntry.css';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import type { ArmLeg, ArmMeasures, Performance, PerfKind, TasukiEvent } from '../../types';
+import type { ArmLeg, ArmMeasures, GpxSummary, Performance, PerfKind, TasukiEvent } from '../../types';
 import { PERF_KINDS } from '../../types';
 import { Field, PageHeader, Panel, newId } from '../components/common';
 import { useToast } from '../components/Toast';
@@ -20,8 +20,12 @@ import type { Changes } from '../../store/changes';
 import { formatKm, formatTime } from '../../engine/format';
 import { treadmillClimbM } from '../../engine/treadmill/session';
 import { TreadmillPhotoButton } from '../treadmill/TreadmillPhotoButton';
+import { GpxFileButton, GpxSummaryView } from '../components/GpxImport';
+import { gpxForStorage, gpxTimeFor } from '../../engine/gpx';
 
 const TIMED: PerfKind[] = ['race', 'relay_leg', 'parkrun', 'long_run', 'circuit', 'climb', 'descent', 'nav', 'treadmill'];
+/** Kinds a GPX recording can fill in (a course run is measured on the course, a treadmill has no track). */
+const GPX_KINDS: PerfKind[] = ['race', 'relay_leg', 'parkrun', 'long_run', 'climb'];
 const COURSE_KIND: Partial<Record<PerfKind, string>> = { circuit: 'circuit', climb: 'climb', descent: 'descent', nav: 'nav' };
 const EVENT_KIND: Record<PerfKind, TasukiEvent['kind']> = { race: 'race', relay_leg: 'relay', parkrun: 'parkrun', long_run: 'session', circuit: 'time_trial', climb: 'time_trial', descent: 'time_trial', nav: 'test', bleep: 'test', arm: 'test', treadmill: 'session', gym_session: 'session' };
 
@@ -49,6 +53,8 @@ interface Draft {
   saturdayRun: boolean;
   /** Treadmill: incline from the console (the climb is worked out from it). */
   incline: string;
+  /** The summary of a GPX file read in this browser (the file itself is never kept). */
+  gpx?: GpxSummary;
 }
 
 const n = (s: string) => (s.trim() === '' ? undefined : Number(s));
@@ -152,9 +158,10 @@ export function QuickEntryPage() {
         routeKmEff: d.kind === 'nav' ? n(d.routeKm) : undefined,
         cleanRun: d.kind === 'descent' ? d.clean : undefined,
         inclinePct: d.kind === 'treadmill' ? n(d.incline) : undefined,
+        gpx: d.gpx && GPX_KINDS.includes(d.kind) ? gpxForStorage(d.gpx) : undefined,
         verified: d.verified,
         source: 'coach',
-        rawInput: `Quick Entry: ${d.time || d.laps || ''}`.trim(),
+        rawInput: `Quick Entry: ${d.time || d.laps || ''}${d.gpx && GPX_KINDS.includes(d.kind) ? ' (GPX)' : ''}`.trim(),
       },
       'draft-perf',
       now,
@@ -179,7 +186,7 @@ export function QuickEntryPage() {
     await commit(real);
     const a = snapshot.athletes.find((x) => x.id === d.athleteId);
     toast(`Saved for ${a ? fullName(a) : 'athlete'}${preview?.[0] ? `: ${preview[0].text}` : ''}`, 'ok');
-    setD((x) => ({ ...x, athleteId: null, time: '', laps: '', place: '', arm: { ankleL: '', ankleR: '', calfL: '', calfR: '', throneL: '', throneR: '' }, navErrors: '0', leg: '', racedEarlier: false, eventId: eventId ?? x.eventId, newEventName: '' }));
+    setD((x) => ({ ...x, athleteId: null, gpx: undefined, time: '', laps: '', place: '', arm: { ankleL: '', ankleR: '', calfL: '', calfR: '', throneL: '', throneR: '' }, navErrors: '0', leg: '', racedEarlier: false, eventId: eventId ?? x.eventId, newEventName: '' }));
   };
 
   return (
@@ -257,6 +264,31 @@ export function QuickEntryPage() {
                       }))
                     }
                   />
+                )}
+                {GPX_KINDS.includes(d.kind) && (
+                  <div className="stack" style={{ gap: 6 }}>
+                    {!d.gpx && (
+                      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                        <GpxFileButton
+                          config={config}
+                          onError={(msg) => toast(msg, 'err')}
+                          onRead={(s) => {
+                            const t = gpxTimeFor(s, d.kind);
+                            setD((x) => ({
+                              ...x,
+                              gpx: s,
+                              date: s.date ?? x.date,
+                              distanceKm: s.distanceKm > 0 ? s.distanceKm.toFixed(2) : x.distanceKm,
+                              climbM: s.flags.includes('no-elevation') ? x.climbM : String(Math.round(s.climbM)),
+                              time: t.sec != null ? formatTime(Math.round(t.sec)) : x.time,
+                            }));
+                          }}
+                        />
+                        <span className="tiny muted">From a watch, phone or Strava (Export GPX). Fills in distance, climb, date and time.</span>
+                      </div>
+                    )}
+                    {d.gpx && <GpxSummaryView s={d.gpx} kind={d.kind} onClear={() => set('gpx', undefined)} />}
+                  </div>
                 )}
                 {TIMED.includes(d.kind) && (
                   <>

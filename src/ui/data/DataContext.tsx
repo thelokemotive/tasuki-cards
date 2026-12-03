@@ -2,7 +2,7 @@
 // — the only way pages change data. Every commit autosaves through the Store.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { DataSnapshot, ISODate } from '../../types';
-import { armCalfMigration, armLadderMigration, armS0Migration, currentConfig, DEFAULT_CONFIG, engagementMigration, evidenceMigration, goLiveMigration, raceAnchorMigration, whiteMigration, type Config } from '../../engine/config';
+import { armCalfMigration, armKilianMigration, armLadderMigration, armS0Migration, currentConfig, DEFAULT_CONFIG, engagementMigration, evidenceMigration, goLiveMigration, progressiveMigration, raceAnchorMigration, whiteMigration, type Config } from '../../engine/config';
 import { yearRollover } from '../../engine/display';
 import { todayTokyo } from '../../engine/dates';
 import { deriveAll, type Derived } from '../../engine/derive';
@@ -50,7 +50,8 @@ const Ctx = createContext<DataApi | null>(null);
 /**
  * First-run seed (the Campus Circuit course and config version 1), plus one-off migrations of stored
  * data (the go-live config version that removes the provisional markers; the evidence rules; the engagement rules;
- * the race rule in the 5K prediction; ARM Season 0; the year rollover).
+ * the race rule in the 5K prediction; ARM Season 0; White Season; progressive END and CLB; the ARM Kilian scale;
+ * the year rollover).
  */
 export function withSeed(s: DataSnapshot, now: string = new Date().toISOString()): { snapshot: DataSnapshot; changes: Changes } {
   const changes: Changes = { put: {} };
@@ -67,7 +68,10 @@ export function withSeed(s: DataSnapshot, now: string = new Date().toISOString()
     const armLadder = armLadderMigration([...beforeArm, armS0, armCalf].filter((c): c is Config => !!c), now);
     const beforeWhite = [...beforeArm, armS0, armCalf, armLadder].filter((c): c is Config => !!c);
     const white = whiteMigration(beforeWhite, now);
-    const added = [goLive, evidence, engagement, raceAnchor, armS0, armCalf, armLadder, white].filter((c): c is Config => !!c);
+    const beforeDec = [...beforeWhite, white].filter((c): c is Config => !!c);
+    const progressive = progressiveMigration(beforeDec, now);
+    const armKilian = armKilianMigration(progressive ? [...beforeDec, progressive] : beforeDec, now);
+    const added = [goLive, evidence, engagement, raceAnchor, armS0, armCalf, armLadder, white, progressive, armKilian].filter((c): c is Config => !!c);
     if (added.length) changes.put!.configs = added;
   }
   if (s.courses.length === 0) changes.put!.courses = seedCourses();
