@@ -137,3 +137,28 @@ export function isHolidayWeek(date: ISODate, config: Config): boolean {
 }
 
 export { statFactor };
+
+/**
+ * Winter Form today on the runner's phone: the published state (as of the coach's last update) carried
+ * forward to today with the sessions since (including ones still waiting for the coach), and the forecasts.
+ */
+export function formToday(form: WinterForm, extra: DoneSession[], today: ISODate, seasonEnd: ISODate): { state: FormState; stats: StatForm[]; withOne: StatForm[] } {
+  const done = [...form.done, ...extra.filter((e) => e.date > form.asOf)];
+  const stim = (ds: DoneSession[]) => ds.map((d) => ({ date: d.date, qualities: sessionQualities(d), effort: d.effort }));
+  const run = (ds: DoneSession[], to: ISODate) =>
+    to <= form.asOf ? form.state : simulateForm({ start: addDays(form.asOf, 1), end: to, stimuli: stim(ds), sport: form.sport, maturity: form.maturity, initial: form.state }).at(-1)!.state;
+  const state = run(done, today);
+  const week: Stimulus[][] = [[], [{ date: '', qualities: ['vo2', 'lt', 're', 'speed', 'power', 'achilles'], effort: 7 }], [], [], [{ date: '', qualities: ['strength', 'achilles', 'patellar', 'power', 're'], effort: 7 }], [], []];
+  const fwd = (s: Stimulus[], to: ISODate) => simulateForm({ start: addDays(today, 1), end: to, stimuli: [...stim(done).filter((x) => daysBetween(x.date, today) < 14), ...s], sport: form.sport, maturity: form.maturity, initial: state }).at(-1)!.state;
+  const in14 = addDays(today, 14);
+  const keep = fwd(routine(today, 14, week), in14);
+  const skip = fwd([], in14);
+  const spring = seasonEnd > today ? fwd([], seasonEnd) : state;
+  // One more session today (to show what a session saves over the next week).
+  const in7 = addDays(today, 7);
+  const oneMore = fwd([{ date: addDays(today, 1), qualities: ['vo2', 'lt', 're', 'speed', 'power', 'achilles', 'strength', 'patellar'], effort: 7 }], in7);
+  const none7 = fwd([], in7);
+  const stats = form.stats.map((s) => ({ ...s, now: formStat(s.rating, state, s.stat), keep: formStat(s.rating, keep, s.stat), skip: formStat(s.rating, skip, s.stat), spring: formStat(s.rating, spring, s.stat) }));
+  const withOne = form.stats.map((s) => ({ ...s, now: formStat(s.rating, none7, s.stat), keep: formStat(s.rating, oneMore, s.stat), skip: formStat(s.rating, none7, s.stat), spring: 0 }));
+  return { state, stats, withOne };
+}

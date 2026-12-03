@@ -1,0 +1,62 @@
+/* Winter Coach (Train) */
+.train { position: relative; }
+.tr-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tr-hello { margin: 0; font-size: 1.5rem; }
+.tr-week { display: flex; gap: 6px; }
+.tr-week span { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--line); font-weight: 800; color: var(--ink-3, #777); }
+.tr-week span.on { background: var(--shu); border-color: var(--shu); color: #fff; }
+.tr-card { margin: 4px 0; font-size: 1.25rem; }
+.tw-code { display: inline-block; min-width: 2.2em; text-align: center; padding: 2px 6px; border-radius: 6px; background: var(--ai, #1d2c5e); color: #fff; font-weight: 800; }
+.tr-more { margin-top: 10px; }
+.tc-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tr-ready { display: flex; flex-direction: column; gap: 8px; }
+.tr-log { display: flex; flex-direction: column; gap: 8px; }
+.tr-pending { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.linkish { background: none; border: none; padding: 0; color: var(--ai); text-decoration: underline; cursor: pointer; font: inherit; }
+
+.tf-row { display: grid; grid-template-columns: 130px 1fr 70px; grid-template-areas: 'name bar num' 'fore fore fore'; gap: 2px 10px; align-items: center; padding: 6px 8px; border-radius: 8px; transition: background 0.4s; }
+.tf-name { grid-area: name; font-weight: 700; }
+.tf-bar { grid-area: bar; height: 10px; border-radius: 6px; background: var(--surface-2, #eee); overflow: hidden; }
+.tf-bar div { height: 100%; background: linear-gradient(90deg, var(--shu), #f08a5d); border-radius: 6px; transition: width 0.8s ease; }
+.tf-num { grid-area: num; text-align: right; font-size: 1.1rem; }
+.tf-fore { grid-area: fore; color: var(--ink-2, #555); }
+.tf-row.frosty { background: linear-gradient(135deg, #f2fbff, #e3f2fa); }
+.tf-row.frosty .tf-bar div { background: linear-gradient(90deg, #6cb8d8, #a9dcef); }
+.tf-row.frosty .tf-name::after { content: ' ❄'; color: #4aa3c7; }
+
+.tm-moment { position: sticky; top: 8px; z-index: 30; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / 15%); cursor: pointer; animation: tm-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.tm-up { background: linear-gradient(135deg, #fff3d6, #ffd9c9); }
+.tm-down { background: linear-gradient(135deg, #f2fbff, #dbeff8); }
+.tm-icon { font-size: 2.2rem; }
+.tm-up .tm-icon { animation: tm-bounce 0.9s ease 2; }
+.tm-down .tm-icon { animation: tm-drift 2.4s ease-in-out infinite; }
+@keyframes tm-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes tm-bounce { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-10px) scale(1.2); } }
+@keyframes tm-drift { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .tm-moment, .tm-icon { animation: none !important; } }
+
+.tw { display: flex; flex-direction: column; gap: 10px; }
+.tw-title { margin: 0; font-size: 1.3rem; }
+.tw-easy { background: #eef7ee; border-radius: 8px; padding: 8px 10px; margin: 0; }
+.tw-safety { background: #fff6dc; border: 1px solid #e8c873; border-radius: 10px; padding: 8px 12px; }
+.tw-safety summary { font-weight: 700; cursor: pointer; }
+.tw-block { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface, #fff); }
+.tw-block.done { opacity: 0.7; background: #f3f8f3; }
+.tw-block h3 { margin: 2px 0 6px; font-size: 1rem; }
+.tw-note { color: var(--ink-2, #555); margin: 0 0 6px; }
+.tw-ex { border-top: 1px dashed var(--line); }
+.tw-ex-head { display: flex; flex-direction: column; align-items: flex-start; width: 100%; background: none; border: none; padding: 8px 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.tw-rx { font-size: 0.9rem; color: var(--ai); }
+.tw-ex-body { padding: 0 0 8px; }
+.tw-demo { display: block; margin: 4px 0; }
+.tw-caution { background: #fff1c9; color: #6b4600; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.tw-progress { height: 8px; border-radius: 6px; background: var(--surface-2, #eee); overflow: hidden; }
+.tw-progress div { height: 100%; background: var(--moss, #4f7d5a); transition: width 0.4s; }
+.tw-finish { align-self: stretch; }
+
+.tt-overlay { position: fixed; inset: 0; z-index: 50; background: rgb(15 26 43 / 55%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.tt-card { background: var(--surface, #fff); border-radius: 18px; max-width: 420px; padding: 20px; box-shadow: 0 10px 40px rgb(0 0 0 / 30%); animation: tm-pop 0.4s ease; }
+.tt-card h2 { margin: 8px 0; }
+.tt-dots { display: flex; gap: 6px; }
+.tt-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.tt-dots span.on { background: var(--shu); }

@@ -26,7 +26,7 @@ export const HIDDEN_NAME = 'Hidden runner';
 
 function publicAthlete(a: Athlete): Athlete {
   const name = a.hiddenOnline ? HIDDEN_NAME : displayName(a);
-  return { ...a, givenName: name, familyName: '', preferredName: name, displayMode: 'full', publicAlias: undefined, aliases: [], dob: undefined, notes: undefined, schoolAccounts: undefined, heightCm: undefined, heightMeasuredOn: undefined, summitPass: undefined, winterProgramme: undefined };
+  return { ...a, givenName: name, familyName: '', preferredName: name, displayMode: 'full', publicAlias: undefined, aliases: [], dob: undefined, notes: undefined, schoolAccounts: undefined, heightCm: undefined, heightMeasuredOn: undefined, summitPass: undefined, winterProgramme: undefined, trust: undefined };
 }
 
 function publicPerf(p: Performance): Performance {

@@ -159,6 +159,19 @@ export function AthleteEditor({ athlete, onClose, onSaved }: { athlete: Athlete;
               On the winter roster (Gym Log sheet, winter streak, team board)
             </label>
           </Field>
+          <Field label="Winter sport (Winter Coach)">
+            <select className="select" value={a.winterSport ?? 'ski'} onChange={(e) => set('winterSport', e.target.value as Athlete['winterSport'])}>
+              <option value="ski">Skis</option>
+              <option value="snowboard">Snowboards</option>
+              <option value="none">Neither</option>
+            </select>
+          </Field>
+          <Field label="App logs (coach only)" hint="Trusted: saved straight away. Check: wait for you, and you can ask for evidence.">
+            <select className="select" value={a.trust ?? 'trusted'} onChange={(e) => set('trust', e.target.value as Athlete['trust'])}>
+              <option value="trusted">Trusted</option>
+              <option value="check">Check each log</option>
+            </select>
+          </Field>
           <Field label="Summit pass (may log tier 3)" hint="The date the pass was given. Leave blank for none.">
             <input className="input" type="date" value={a.summitPass?.date ?? ''} onChange={(e) => set('summitPass', isISODate(e.target.value) ? { date: e.target.value } : undefined)} />
           </Field>

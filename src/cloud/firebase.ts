@@ -27,12 +27,15 @@ import type { AppMeta, Calendar, DataSnapshot } from '../types';
 import { emptySnapshot, type Store, type TableMap, type TableName } from '../store/Store';
 import type { Changes } from '../store/changes';
 import { changesToPatches, docsToSnapshot, META_DOC, snapshotToDocs } from './codec';
-import { SCHOOL_TENANT, type RemindersCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
+import { SCHOOL_TENANT, type RemindersCloud, type TrainCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
+import type { TrainLog } from '../engine/winterCoach/logs';
 
 const SQUAD = 'squad';
 const PUBLIC = 'public';
 /** Pupils' treadmill logs waiting for a coach (firestore.rules checks every field). */
 const INBOX = 'inbox';
+/** Winter Coach training logs from pupils and gym staff (firestore.rules checks every field). */
+const TRAINLOG = 'trainlog';
 /** Pupils' phones that asked for trail reminders (firestore.rules checks every field). */
 const REMINDERS = 'reminders';
 /** Firestore documents hold at most 1 MiB; the compressed copy is split into parts below that. */
@@ -65,7 +68,15 @@ export interface Cloud {
   loadPublic(): Promise<string | null | 'closed'>;
   treadmill: TreadmillCloud;
   reminders: RemindersCloud;
+  train: TrainCloud;
+  /** Whether this account is on the gym staff list (it can read the list only if it is on it). */
+  isGymStaff(): Promise<boolean>;
   store: Store;
+}
+
+function toTrain(id: string, d: Record<string, unknown>): TrainLog {
+  const { at, ...rest } = d;
+  return { ...(rest as Omit<TrainLog, 'id' | 'at'>), id, ...(at instanceof Timestamp ? { at: at.toDate().toISOString() } : {}) };
 }
 
 function toLog(id: string, d: Record<string, unknown>): TreadmillLog {
@@ -230,6 +241,51 @@ export async function connect(): Promise<Cloud> {
         return onSnapshot(collection(db, INBOX), (snap) => cb(snap.docs.map((d) => toLog(d.id, d.data()))), () => cb([]));
       },
       remove: (id) => deleteDoc(doc(db, INBOX, id)),
+    },
+    async isGymStaff() {
+      try {
+        return (await getDoc(doc(db, 'access', 'staff'))).exists();
+      } catch {
+        return false;
+      }
+    },
+    train: {
+      async submit(logs) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        const claims = (await u.getIdTokenResult()).claims;
+        const stamp = Date.now();
+        const batch = writeBatch(db);
+        logs.forEach((log, i) => {
+          const data: Record<string, unknown> = { ...log, uid: u.uid, at: serverTimestamp() };
+          if (typeof claims.email === 'string') data.email = claims.email;
+          if (typeof claims.name === 'string') data.name = claims.name;
+          for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
+          batch.set(doc(db, TRAINLOG, `${u.uid}_${stamp}${logs.length > 1 ? `_${i}` : ''}`), data);
+        });
+        await batch.commit();
+      },
+      async mine() {
+        const u = auth.currentUser;
+        if (!u) return [];
+        const snap = await getDocs(query(collection(db, TRAINLOG), where('uid', '==', u.uid)));
+        return snap.docs.map((d) => toTrain(d.id, d.data()));
+      },
+      watchAll(cb) {
+        return onSnapshot(collection(db, TRAINLOG), (snap) => cb(snap.docs.map((d) => toTrain(d.id, d.data()))), () => cb([]));
+      },
+      query: (id, text) => setDoc(doc(db, TRAINLOG, id), { query: text }, { merge: true }),
+      reply: (id, text) => setDoc(doc(db, TRAINLOG, id), { reply: text }, { merge: true }),
+      remove: (id) => deleteDoc(doc(db, TRAINLOG, id)),
+      async loadStaff() {
+        try {
+          const d = (await getDoc(doc(db, 'access', 'staff'))).data();
+          return ((d?.staff as string[] | undefined) ?? []).slice().sort();
+        } catch {
+          return null;
+        }
+      },
+      saveStaff: (emails) => setDoc(doc(db, 'access', 'staff'), { staff: emails }),
     },
     reminders: {
       async settings() {
