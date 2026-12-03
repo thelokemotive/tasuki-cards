@@ -356,3 +356,9 @@ td .winter-strip { flex-wrap: nowrap; }
 
 /* Coach-only pages (the coach radar): never printed. */
 @media print { .no-print-page { display: none !important; } }
+
+/* Gym desk */
+.desk-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 10px; max-height: 360px; overflow: auto; }
+.desk-runner { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+.desk-runner.on { background: var(--shu-soft); border-color: var(--shu); }
+.desk-cards { display: flex; flex-wrap: wrap; gap: 6px; }

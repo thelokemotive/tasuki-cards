@@ -97,3 +97,22 @@ describe('reminders', () => {
     expect(REMINDER_SLOTS.map((s) => s.slot)).toEqual(['thursday', 'saturday', 'monday']);
   });
 });
+
+describe('White Season reminders (Winter Coach)', () => {
+  const streak = { athleteId: 'a', currentStreak: 3, bestStreak: 3, status: 'active' as const, holidayBonusFlames: 0, weeks: [] };
+  const base = { slot: 'thursday' as const, today: '2027-01-14', streak, holidayWeeks: new Set<string>(), winterWeeks: new Set<string>(), circuitEntered: false, pending: 0, companion: 'falcon' as const, ways: 'a run', milestones: [4], prefs: { thursday: true, saturday: true, monday: true } };
+  const white = { sessions: 1, target: 2, holiday: false, daysSinceLast: 2, slip: { name: 'Endurance', now: 74, skip: 72 }, card: 'A2 Running Economy & Achilles (27 min)' };
+  it('shows the loss as information, with the card to do', () => {
+    const m = reminderFor({ ...base, white })!;
+    expect(m.title).toBe('One session keeps your Winter Form');
+    expect(m.body).toBe("Your Endurance is set to slip from 74 to 72 without training. Today's card: A2 Running Economy & Achilles (27 min).");
+    expect(m.url).toBe('./#/train');
+    expect(`${m.title} ${m.body}`).not.toMatch(/lose|lost|fail|lazy|disappoint/i);
+  });
+  it('says nothing once the week is kept, while a log waits, on Mondays, or after three quiet weeks', () => {
+    expect(reminderFor({ ...base, white: { ...white, sessions: 2 } })).toBeNull();
+    expect(reminderFor({ ...base, pending: 1, white })).toBeNull();
+    expect(reminderFor({ ...base, slot: 'monday', white })).toBeNull();
+    expect(reminderFor({ ...base, white: { ...white, daysSinceLast: 22 } })).toBeNull();
+  });
+});

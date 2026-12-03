@@ -1,0 +1,29 @@
+/* Laminated workout cards: A4 portrait, one card per page. */
+.wc-sheets { display: flex; flex-direction: column; align-items: center; gap: 10mm; }
+.wc-page { width: 210mm; height: 297mm; box-sizing: border-box; padding: 10mm 11mm; background: #fff; color: #111; box-shadow: 0 1mm 6mm rgb(0 0 0 / 18%); overflow: hidden; display: flex; flex-direction: column; gap: 3mm; font-family: 'Segoe UI', 'Yu Gothic UI', Meiryo, system-ui, sans-serif; font-size: 3.3mm; line-height: 1.35; }
+.wc-page h1 { margin: 0; font-size: 7mm; }
+.wc-page h2 { margin: 2mm 0 0; font-size: 4.6mm; }
+.wc-page ul { margin: 1mm 0; padding-left: 5mm; }
+.wc-head { display: flex; gap: 5mm; align-items: center; border-bottom: 0.6mm solid #111; padding-bottom: 3mm; }
+.wc-codes { display: flex; gap: 1.5mm; }
+.wc-codes span { background: #1d2c5e; color: #fff; font-weight: 800; font-size: 7mm; padding: 1mm 2.5mm; border-radius: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wc-sub { font-size: 3.6mm; }
+.wc-warm { background: #f4f1ea; border-radius: 2mm; padding: 2mm 3mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; flex: 1; min-height: 0; }
+.wc-col h3 { margin: 0 0 1.5mm; font-size: 4.4mm; border-bottom: 0.3mm solid #999; }
+.wc-block { margin-bottom: 2.5mm; }
+.wc-block-title { font-weight: 800; font-size: 3.6mm; text-transform: uppercase; letter-spacing: 0.2mm; color: #c8402a; }
+.wc-ex { margin: 1mm 0 1.5mm; }
+.wc-rx { display: flex; flex-direction: column; }
+.wc-rx em { font-style: normal; font-weight: 800; display: inline-block; min-width: 4mm; }
+.wc-cue { color: #444; font-style: italic; }
+.wc-note { background: #fff6dc; border-radius: 1.5mm; padding: 1mm 2mm; font-size: 3mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wc-foot { border-top: 0.3mm solid #999; padding-top: 2mm; font-size: 3mm; }
+.wc-small { font-size: 3mm; color: #444; }
+
+@page workoutcard { size: A4 portrait; margin: 0; }
+@media print {
+  .wc-sheets { display: block; gap: 0; }
+  .wc-page { page: workoutcard; height: 296mm; box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+  .wc-page:last-child { break-after: auto; page-break-after: auto; }
+}

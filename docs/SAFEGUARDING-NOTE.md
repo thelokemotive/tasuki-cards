@@ -19,6 +19,8 @@ Tasuki Cards turns the trail running squad's results into ratings, cards and lea
 
 No contact details, addresses, photos of people, location tracking or messaging. Pupils cannot message each other or comment on anything. (I was asked whether pupils could send a selfie on the treadmill as proof: I have not built it, because it would break the "no photographs of pupils" promise above.)
 
+- **Winter Coach (new, Dec 2026):** during the winter gym programme a pupil can log a gym session or a run in the app: the date, which workout card, minutes, how hard it felt (0–10), whether anything hurt (yes/no, never where or why), and whether they ski or snowboard. Staff on the gym staff list can log a session for a pupil at the gym desk. The coach can ask a pupil for evidence in the app, and the pupil can reply in a sentence. Each pupil's phone shows them an estimate of how much fitness they are keeping (their "Winter Form"). No weights, no body measurements, no photos. Exercise demonstrations are links to NHS pages, the Oslo Sports Trauma Research Center's Fittoplay site (ad-free) and YouTube clips from NHS trusts, universities and coaching publishers, opened in YouTube's privacy-enhanced player (no comments or suggested videos, though YouTube may show adverts).
+
 ## Who can see it
 
 - **Coaches.** Signing in uses the school's own Microsoft 365 login (`@harrowappi.jp`), and the account must also be on a coach list that only I can edit. Both checks are enforced by the database itself, not just by the screen.
@@ -36,4 +38,6 @@ Google Firebase (Firestore), in Google's Tokyo region, under a Firebase project 
 2. Who else should be on the coach list (it currently holds only me)?
 3. Are you content with the pupil view as described above? Any runner whose name should not appear can be set to an alias, or opted out of the ability boards, on their athlete page; it can also be closed at any time with one switch. The email that goes with this note is `docs/SAFEGUARDING-EMAIL.md`.
 4. Are you content for pupils to send treadmill runs as described above? It is on from 18 Nov 2026; one switch turns it off at once.
-5. Are you content for pupils to choose phone reminders as described above? They stay off until you agree.
+5. ~~Are you content for pupils to choose phone reminders as described above?~~ Approved (2 Dec 2026). In the winter programme they also say which workout card is next and when a stat is set to slip ("Your Endurance is set to slip from 74 to 72 without training"), at most once on a chosen day, never at night.
+6. Are you content with the Winter Coach logging described above, and with gym staff (a list I keep, separate from the coach list) being able to credit sessions to any pupil? They see the pupil view and nothing more.
+7. Are you content with the exercise demonstration links? If the school can use YouTube Player for Education through a learning platform, I can switch the YouTube links to it (no adverts).

@@ -27,6 +27,8 @@ import { ScenesPage } from './pages/ScenesPage';
 import { WinterPage } from './pages/WinterPage';
 import { EkidenPage } from './pages/EkidenPage';
 import { RadarPage } from './pages/RadarPage';
+import { GymDeskPage } from './pages/GymDeskPage';
+import { TrainPage } from './pupil/train/TrainPage';
 import { ArmouryPage } from './pages/ArmouryPage';
 import { ArmourPage } from './pages/ArmourPage';
 import { SquadPage } from './pages/SquadPage';
@@ -61,6 +63,8 @@ const NAV: (NavItem | 'sep')[] = [
   { page: 'winter', to: '/winter', label: 'Winter Mode', icon: '❄' },
   { page: 'ekiden', to: '/ekiden', label: 'Winter Ekiden', icon: '🎌' },
   { page: 'radar', to: '/radar', label: 'Coach radar', icon: '◎' },
+  { page: 'gym', to: '/gym', label: 'Gym desk', icon: '🏋' },
+  { page: 'train', to: '/train', label: 'Train (pupil view)', icon: '💪' },
   'sep',
   { page: 'settings', to: '/settings', label: 'Settings', icon: '⚙' },
   { page: 'help', to: '/help', label: 'Help', icon: '?' },
@@ -85,19 +89,24 @@ const TITLES: Record<string, string> = {
   help: 'Help',
   ekiden: 'Winter Ekiden',
   radar: 'Coach radar',
+  gym: 'Gym desk',
+  train: 'Train',
 };
 
 // Everyone at school who is not a coach: view only. The pupil app: their Trail, their card, logging a
 // treadmill run, the squad and the boards (Kemonomichi, Nov 2026).
 const VIEWER_NAV: NavItem[] = [
   { page: 'home', to: '/', label: 'Trail', icon: '⛰' },
+  { page: 'train', to: '/train', label: 'Train', icon: '💪' },
   { page: 'card', to: '/card', label: 'My card', icon: '▣' },
   { page: 'log', to: '/log', label: 'Log a run', icon: '📷' },
   { page: 'squad', to: '/squad', label: 'Squad', icon: '🐒' },
   { page: 'boards', to: '/boards', label: 'Boards', icon: '≡' },
 ];
 
-const VIEWER_TITLES: Record<string, string> = { home: 'Trail', card: 'My card', log: 'Log a run', squad: 'Squad', cards: 'Cards', boards: 'Boards', armour: 'Armour', athlete: 'Card' };
+const GYM_DESK: NavItem = { page: 'gym', to: '/gym', label: 'Gym desk', icon: '🏋' };
+
+const VIEWER_TITLES: Record<string, string> = { train: 'Train', gym: 'Gym desk', home: 'Trail', card: 'My card', log: 'Log a run', squad: 'Squad', cards: 'Cards', boards: 'Boards', armour: 'Armour', athlete: 'Card' };
 
 function ToShare({ id }: { id: string }) {
   useEffect(() => navigate(`/athlete/${id}/share`), [id]);
@@ -113,6 +122,8 @@ function MyCard() {
 
 function renderViewerPage(route: Route): ReactNode {
   if (route.page === 'boards') return <BoardsPage />;
+  if (route.page === 'train') return <TrainPage />;
+  if (route.page === 'gym') return <GymDeskPage />;
   if (route.page === 'log') return <LogRunPage />;
   if (route.page === 'armour') return <ArmourPage />;
   if (route.page === 'card') return <MyCard />;
@@ -167,6 +178,10 @@ function renderPage(route: Route): ReactNode {
       return <EkidenPage />;
     case 'radar':
       return <RadarPage />;
+    case 'gym':
+      return <GymDeskPage />;
+    case 'train':
+      return <TrainPage />;
     case 'armoury':
       return <ArmouryPage />;
     case 'armour':
@@ -244,7 +259,7 @@ function Shell() {
   const [me] = useMyCard();
   if (route.page === 'projector') return <ProjectorPage />;
   if (route.page === 'ekiden' && route.query.get('projector') === '1' && !viewer) return <EkidenPage />;
-  const nav = viewer ? VIEWER_NAV : NAV;
+  const nav = viewer ? (account?.gymStaff ? [...VIEWER_NAV, GYM_DESK] : VIEWER_NAV) : NAV;
   const activePage = viewer
     ? route.page === 'athlete'
       ? route.params[0] === me

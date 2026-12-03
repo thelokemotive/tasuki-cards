@@ -5,7 +5,8 @@
 // - names as each runner's display setting shows them (full, first name + initial, or alias); no aliases
 // - no dates of birth, no coach notes, no raw pasted text, no correction history
 // - no winter soreness, pain flags or session notes (health information stays with the coach)
-// - nothing from White Season beyond the main streak count: no gym sessions (counts, cards, "!" flags), no
+// - Winter Coach: each runner's Winter Form numbers and their last 14 days of sessions as date + card only
+// - nothing else from White Season beyond the main streak count: no gym sessions (counts, cards, "!" flags), no
 //   freezes of any kind, no frost, no Winter Shield, no winter badges (coach-only, spec §11)
 // - ratings computed by the coach from the full data (so they match the printed cards), with every age
 //   rounded down to whole years.
@@ -14,6 +15,7 @@ import type { WinterSummary } from '../engine/winter';
 import type { AthleteDerived, Derived } from '../engine/derive';
 import { displayName } from '../engine/display';
 import { inWhiteSeason } from '../engine/white';
+import { daysBetween } from '../engine/dates';
 
 export interface PublicData {
   snapshot: DataSnapshot;
@@ -24,7 +26,7 @@ export const HIDDEN_NAME = 'Hidden runner';
 
 function publicAthlete(a: Athlete): Athlete {
   const name = a.hiddenOnline ? HIDDEN_NAME : displayName(a);
-  return { ...a, givenName: name, familyName: '', preferredName: name, displayMode: 'full', publicAlias: undefined, aliases: [], dob: undefined, notes: undefined, schoolAccounts: undefined, heightCm: undefined, heightMeasuredOn: undefined, summitPass: undefined, winterProgramme: undefined };
+  return { ...a, givenName: name, familyName: '', preferredName: name, displayMode: 'full', publicAlias: undefined, aliases: [], dob: undefined, notes: undefined, schoolAccounts: undefined, heightCm: undefined, heightMeasuredOn: undefined, summitPass: undefined, winterProgramme: undefined, trust: undefined };
 }
 
 function publicPerf(p: Performance): Performance {
@@ -77,6 +79,13 @@ export function makePublicPack(snapshot: DataSnapshot, derived: Derived): string
       winter: publicWinter(d.winter),
       white: undefined,
       winterBadges: [],
+      // Winter Coach: the Form numbers, and the last 14 days of sessions as date and card only (so the runner's
+      // own app can suggest the next card). Never effort, "!" flags, freezes or frost.
+      form: d.form && {
+        ...d.form,
+        tendonAlert: false,
+        done: d.form.done.filter((x) => daysBetween(x.date, d.form!.asOf) < 14).map((x) => ({ date: x.date, card: x.card, ...(x.workout ? { workout: x.workout } : {}) })),
+      },
     });
   }
   const pub: PublicData = {

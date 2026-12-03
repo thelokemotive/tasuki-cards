@@ -77,6 +77,13 @@ export interface Athlete {
   winterProgramme?: boolean;
   /** Holds a Summit pass (may log tier 3, the Summit level). Date the pass was given. */
   summitPass?: { date: ISODate };
+  /** What they do on the snow this winter (Winter Coach picks the Ski Fix card from it). Absent: ski. */
+  winterSport?: 'ski' | 'snowboard' | 'none';
+  /**
+   * Logs from the app: 'trusted' (default) go straight in; 'check' wait for the coach, who can ask for evidence.
+   * Coach-only.
+   */
+  trust?: 'trusted' | 'check';
   notes?: string;
   demo?: boolean;
   createdAt?: ISOTimestamp;
@@ -145,7 +152,7 @@ export type PerfKind =
 /** Kinds a coach can enter as a result (gym sessions come from the Gym Log sheet or the holiday Form). */
 export const PERF_KINDS: PerfKind[] = ['race', 'relay_leg', 'parkrun', 'long_run', 'circuit', 'climb', 'descent', 'bleep', 'nav', 'arm', 'treadmill'];
 
-export type PerfSource = 'coach' | 'paste' | 'voice' | 'form' | 'sheet';
+export type PerfSource = 'coach' | 'paste' | 'voice' | 'form' | 'sheet' | 'app';
 
 /** One White Season gym session: the card code, its tier (none for a tierless card), and the "!" flag. */
 export interface GymSession {
@@ -155,6 +162,15 @@ export interface GymSession {
   hurt: boolean;
   /** The session falls in a holiday week. */
   holiday: boolean;
+  /** Winter Coach workout id (e.g. 'A-engine') when logged in the app or at the gym desk. */
+  workout?: string;
+  minutes?: number;
+  /** Done with no equipment. */
+  bodyweight?: boolean;
+  /** Run outside (card R): distance if known. */
+  km?: number;
+  /** Who logged it: the pupil in the app, a member of staff at the gym desk, or the coach. */
+  loggedBy?: 'pupil' | 'staff' | 'coach';
 }
 
 /** One leg's ARM results (Season 0 onwards). */

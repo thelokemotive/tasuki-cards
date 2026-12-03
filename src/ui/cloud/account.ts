@@ -33,6 +33,8 @@ export interface TreadmillLog {
   at?: string;
 }
 
+import type { NewTrainLog, TrainLog } from '../../engine/winterCoach/logs';
+
 export type NewTreadmillLog = Omit<TreadmillLog, 'id' | 'uid' | 'email' | 'name' | 'at'>;
 
 export interface TreadmillCloud {
@@ -48,6 +50,25 @@ export interface TreadmillCloud {
   watchInbox(cb: (logs: TreadmillLog[]) => void): () => void;
   /** Coaches (approved or turned down) and pupils (withdrawn). */
   remove(id: string): Promise<void>;
+}
+
+/** Winter Coach training logs (the website's `trainlog` collection). */
+export interface TrainCloud {
+  /** Pupils log their own; gym staff log for anyone (firestore.rules checks which). */
+  submit(logs: NewTrainLog[]): Promise<void>;
+  /** The sender's own logs still waiting (with any query from the coach). */
+  mine(): Promise<TrainLog[]>;
+  /** Coaches: every waiting log, live. */
+  watchAll(cb: (logs: TrainLog[]) => void): () => void;
+  /** Coaches: ask for evidence. */
+  query(id: string, text: string): Promise<void>;
+  /** The sender: answer a query. */
+  reply(id: string, text: string): Promise<void>;
+  /** Coaches (saved or turned down) and the sender (withdrawn). */
+  remove(id: string): Promise<void>;
+  /** Head coach: the gym staff list. Others: null. */
+  loadStaff(): Promise<string[] | null>;
+  saveStaff(emails: string[]): Promise<void>;
 }
 
 /** A phone's reminder subscription (the website's `reminders` collection, one per phone). */
@@ -85,6 +106,10 @@ export interface Account {
   treadmill?: TreadmillCloud;
   /** Phone reminders (the website only; off until the head coach switches them on). */
   reminders?: RemindersCloud;
+  /** Winter Coach training logs (the website only). */
+  train?: TrainCloud;
+  /** A member of staff on the gym staff list: may credit gym sessions to any runner (gym desk). */
+  gymStaff?: boolean;
   /** A coach previewing the pupil app with the squad's own data (nothing is sent anywhere). */
   preview?: boolean;
 }

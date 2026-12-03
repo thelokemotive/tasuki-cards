@@ -55,6 +55,39 @@ export interface ReminderInput {
   ways: string;
   milestones: number[];
   prefs: ReminderPrefs;
+  /** White Season (Winter Coach): this week's sessions and the Form forecast, from the public copy. */
+  white?: WhiteReminder;
+}
+
+export interface WhiteReminder {
+  /** Sessions this week (published, plus logs waiting for the coach). */
+  sessions: number;
+  target: number;
+  holiday: boolean;
+  /** Days since the last session (backoff: no nudges after three quiet weeks). */
+  daysSinceLast: number;
+  /** The stat that would slip most in two weeks without training, if any. */
+  slip?: { name: string; now: number; skip: number };
+  /** The card to do, e.g. "E2 Hill Pyramid (30 min)". */
+  card?: string;
+}
+
+/**
+ * White Season wording (research pack, habit design): at most one nudge on a chosen day, never at night or in
+ * school hours (the schedule), nothing once the week is kept, no nudges after three quiet weeks, and loss shown
+ * as information ("set to slip"), never as blame.
+ */
+function whiteReminder(x: ReminderInput, w: WhiteReminder, tag: string): ReminderMessage | null {
+  if (x.slot === 'monday') return null;
+  if (w.sessions >= w.target || x.pending > 0) return null;
+  if (w.daysSinceLast > 21) return null;
+  const left = w.target - w.sessions;
+  const card = w.card ? ` Today's card: ${w.card}.` : '';
+  if (w.holiday) return { title: 'Holiday Express?', body: `A 25-minute home card or a run keeps your Winter Form.${card}`, tag, url: './#/train' };
+  if (w.slip && w.slip.skip < w.slip.now) {
+    return { title: `${left === 1 ? 'One session' : `${left} sessions`} keeps your Winter Form`, body: `Your ${w.slip.name} is set to slip from ${w.slip.now} to ${w.slip.skip} without training.${card}`, tag, url: './#/train' };
+  }
+  return { title: `${left === 1 ? 'One session' : `${left} sessions`} this week`, body: `Two short sessions on different days keep your Winter Shield on.${card}`, tag, url: './#/train' };
 }
 
 const SHORT: Record<SpiritId, string> = { falcon: 'falcon', eagle: 'sea eagle', serow: 'serow', pika: 'pika', owl: 'fish owl', panda: 'red panda', monkey: 'snow monkey', dugong: 'dugong', rabbit: 'Amami rabbit' };
@@ -100,6 +133,9 @@ export function reminderFor(x: ReminderInput): ReminderMessage | null {
       url,
     };
   }
+
+  // White Season: the Winter Coach wording.
+  if (x.white) return whiteReminder(x, x.white, tag);
 
   // Thursday and Saturday: only while this week is still open.
   if (state === 'counted' || state === 'frozen' || x.pending > 0) return null;

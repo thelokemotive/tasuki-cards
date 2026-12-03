@@ -13,6 +13,7 @@ import { CAMPS, coachToDos, currentWindow, houseCup, levelUps, setupChecklist, T
 import { KIND_LABEL } from '../components/PerformanceEditor';
 import { YamaScene, moodFor } from '../art/YamaScene';
 import { TreadmillInbox } from '../treadmill/TreadmillInbox';
+import { TrainInbox } from '../coach/TrainInbox';
 
 function greeting(now: Date): { jp: string; en: string } {
   const h = now.getHours();
@@ -143,6 +144,7 @@ export function HomePage() {
         </div>
       </Hero>
       <TreadmillInbox />
+      <TrainInbox />
 
       <div className="home-tiles">
         <Link className="tile" to="/boards?board=inform">

@@ -1,4 +1,4 @@
-// Firestore rules check for the treadmill inbox, trail reminders (and the squad data staying coach-only), on the local emulator.
+// Firestore rules check for the treadmill inbox, trail reminders, Winter Coach training logs and gym staff (and the squad data staying coach-only), on the local emulator.
 // Needs Java. From this folder: npm install, then npm test. Not part of `npm test` at the top level.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
@@ -89,6 +89,42 @@ await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'acce
 await t('pupil view closed: no new reminders', assertFails(setDoc(doc(pupil, 'reminders', rid('pupilA1')), rem('pupilA1'))));
 await t('pupil view closed: no new logs', assertFails(setDoc(doc(pupil, 'inbox', id('pupilA1')), log('pupilA1'))));
 await t('pupil view closed: coaches log in Quick Entry instead', assertFails(setDoc(doc(coach, 'inbox', id('coach1')), log('coach1', { email: 'floke@harrowappi.jp', name: 'F Loke' }))));
+// Winter Coach training logs and the gym staff role (Dec 2026). The pupil view is closed at this point, so open it again.
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'access', 'main'), { coaches: [], pupilView: true }));
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'access', 'staff'), { staff: ['gymduty@harrowappi.jp'] }));
+const staffer = ms('staff1', 'gymduty@harrowappi.jp', 'Gym Duty');
+const train = (uid, extra = {}) => ({ uid, email: 'aiko.t@harrowappi.jp', name: 'Aiko Testfield', athleteId: 'ath-1', date: '2027-01-12', kind: 'gym', workout: 'A-engine', card: 'A', tier: 2, minutes: 27, effort: 6, hurt: false, sport: 'ski', by: 'pupil', at: serverTimestamp(), ...extra });
+const tid = (uid, n = '') => `${uid}_${Date.now()}${n}`;
+const ta = tid('pupilA1');
+await t('train: pupil logs their own session', assertSucceeds(setDoc(doc(pupil, 'trainlog', ta), train('pupilA1'))));
+const runLog = train('pupilA1', { kind: 'run', card: 'R', km: 5.2 });
+delete runLog.workout;
+delete runLog.tier;
+await t('train: a run outside (card R) with km', assertSucceeds(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_1')), runLog)));
+await t('train: a pupil cannot claim to be staff', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_2')), train('pupilA1', { by: 'staff' }))));
+await t('train: unknown card', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_3')), train('pupilA1', { card: 'Z' }))));
+await t('train: effort 11', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_4')), train('pupilA1', { effort: 11 }))));
+await t('train: 0 minutes', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_5')), train('pupilA1', { minutes: 0 }))));
+await t('train: an extra field (a reason)', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_6')), train('pupilA1', { reason: 'ill' }))));
+await t('train: another uid', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_7')), train('pupilC3'))));
+await t('train: a client clock time', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_8')), train('pupilA1', { at: new Date() }))));
+await t('train: gym staff log for any runner', assertSucceeds(setDoc(doc(staffer, 'trainlog', tid('staff1', '_0')), train('staff1', { email: 'gymduty@harrowappi.jp', name: 'Gym Duty', athleteId: 'ath-9', by: 'staff' }))));
+await t('train: staff are not coaches (squad data)', assertFails(getDocs(collection(staffer, 'squad'))));
+await t('train: staff can read the staff list they are on', assertSucceeds(getDoc(doc(staffer, 'access', 'staff'))));
+await t('train: pupils cannot read the staff list', assertFails(getDoc(doc(pupil, 'access', 'staff'))));
+await t('train: only the head coach edits the staff list', assertFails(setDoc(doc(staffer, 'access', 'staff'), { staff: ['gymduty@harrowappi.jp', 'pupil@harrowappi.jp'] })));
+await t('train: the head coach edits the staff list', assertSucceeds(setDoc(doc(coach, 'access', 'staff'), { staff: ['gymduty@harrowappi.jp'] })));
+await t('train: another pupil cannot read it', assertFails(getDoc(doc(other, 'trainlog', ta))));
+await t('train: the sender reads their own', assertSucceeds(getDocs(query(collection(pupil, 'trainlog'), where('uid', '==', 'pupilA1')))));
+await t('train: coach asks for evidence', assertSucceeds(updateDoc(doc(coach, 'trainlog', ta), { query: 'Please show the member of staff.' })));
+await t('train: the pupil cannot change the session', assertFails(updateDoc(doc(pupil, 'trainlog', ta), { minutes: 60 })));
+await t('train: the pupil answers', assertSucceeds(updateDoc(doc(pupil, 'trainlog', ta), { reply: 'I did it with Ms X on duty.' })));
+await t('train: another pupil cannot answer', assertFails(updateDoc(doc(other, 'trainlog', ta), { reply: 'hi' })));
+await t('train: the coach cannot rewrite the answer', assertFails(updateDoc(doc(coach, 'trainlog', ta), { reply: 'x' })));
+await t('train: coach deletes it once saved', assertSucceeds(deleteDoc(doc(coach, 'trainlog', ta))));
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'access', 'main'), { coaches: [], pupilView: false }));
+await t('train: pupil view closed, pupils cannot log', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_9')), train('pupilA1'))));
+await t('train: pupil view closed, gym staff still can', assertSucceeds(setDoc(doc(staffer, 'trainlog', tid('staff1', '_1')), train('staff1', { email: 'gymduty@harrowappi.jp', name: 'Gym Duty', by: 'staff' }))));
 await t('squad data still coach-only', assertFails(getDocs(collection(pupil, 'squad'))));
 await env.cleanup();
 console.log(`${pass} passed, ${fail} failed`);
