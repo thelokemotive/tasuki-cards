@@ -218,6 +218,49 @@ export interface ArmMeasures {
   throneSeatsCm?: number[];
 }
 
+/** One sustained climb found in a GPX recording. */
+export interface GpxClimb {
+  /** Where it starts, km from the start. */
+  startKm: number;
+  /** Horizontal distance of the climb (km). */
+  horizKm: number;
+  gainM: number;
+  /** Time on the climb (s), when the file has times. */
+  sec?: number;
+  /** Average grade (%). */
+  gradePct: number;
+}
+
+/**
+ * What a GPX file said about a run: numbers only. The track (positions, start point), heart rate and any
+ * other extension data are never kept.
+ */
+export interface GpxSummary {
+  /** The track's name in the file, if any (trimmed to 80 characters). */
+  name?: string;
+  /** Points used (after dropping points less than 3 m apart). */
+  points: number;
+  /** Horizontal distance (km). */
+  distanceKm: number;
+  /** Climb and descent (m), from smoothed elevation. */
+  climbM: number;
+  descentM: number;
+  minEleM?: number;
+  maxEleM?: number;
+  /** First to last point (s). */
+  elapsedSec?: number;
+  /** Elapsed time less the stops (s). */
+  movingSec?: number;
+  /** Tokyo date of the first timed point. */
+  date?: ISODate;
+  /** Sustained climbs (at most 40, in order). */
+  climbs: GpxClimb[];
+  /** All the sustained climbs together: horizontal km, metres gained and time on them. */
+  climbing?: { horizKm: number; gainM: number; sec?: number };
+  /** Things to check before saving (see GPX_FLAG_TEXT in src/engine/gpx.ts). */
+  flags: string[];
+}
+
 export interface HistoryEntry {
   at: ISOTimestamp;
   by: string;
@@ -262,6 +305,11 @@ export interface Performance {
   effort?: number;
   // gym_session
   gym?: GymSession;
+  /**
+   * From a GPX file: the summary numbers (never the track). The result's own distance, climb and time stay the
+   * official ones; the climbs here let CLB be scored from the climbing alone.
+   */
+  gpx?: GpxSummary;
   /** Coach entry defaults true; student-reported defaults false until the coach ticks it. */
   verified: boolean;
   source: PerfSource;

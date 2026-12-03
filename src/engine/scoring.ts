@@ -4,7 +4,8 @@
 import type { Athlete, ISODate, Sex } from '../types';
 import type { Config } from './config';
 import { BLEEP_PERCENTILES } from './config';
-import type { PerfScore, RatingKey } from './types';
+import type { PerfScore, RatingKey, StatScore } from './types';
+import { climbSplit, clbWorking, endWorking } from './endurance';
 import { ageOnDate } from './age';
 import { armTestDetail, type ArmDomain } from './arm';
 import { addDays, isISODate, monthsBetween } from './dates';
@@ -185,16 +186,42 @@ export function armComplete(levels: Partial<Record<ArmDomain, number>>): levels 
 }
 
 /**
- * ARM = round(40 + (sumOfLevels − 3) × 59 / 12) (spec 3.9), with 40 and 59 taken from the 40–99 scale in
- * config (runScore.min, runScore.max − runScore.min). Call only once every domain has a level (armComplete):
- * all L1 → 40, all L5 → 99. Defaults give the same numbers as armScore() in arm.ts.
+ * ARM from three plate levels. 'linear' (spec 3.9, before Dec 2026): round(40 + (sumOfLevels − 3) × 59 / 12), with
+ * 40 and 59 taken from the 40–99 scale in config (runScore.min, runScore.max − runScore.min); the same numbers as
+ * armScore() in arm.ts. 'kilian' (Dec 2026): 40 + 59 × ((E − 1) ÷ 4)^curve, E from armEffectiveLevel. Call only
+ * once every domain has a level (armComplete): all L1 → 40, all L5 → 99 on either scale.
  */
 export function armScoreClamped(levels: Record<ArmDomain, number>, config: Config): number {
   const { min, max } = config.runScore;
+  if (config.arm.scale === 'kilian') return clampScore(min + (max - min) * armKilianShare(levels, config), config);
   const domains = 3;
   const sum = levels.ankle + levels.calf + levels.control;
   const span = domains * (ARM_MAX_LEVEL - ARM_MIN_LEVEL);
   return clampScore(min + ((sum - domains * ARM_MIN_LEVEL) * (max - min)) / span, config);
+}
+
+/**
+ * The Kilian scale's effective level E (1–5): the plates averaged with config.arm.kilian.weights (ankle, calf,
+ * control) and the weakest plate counted weakestWeight more times. Calf and control are capacity (strength
+ * and stamina, where more keeps helping); ankle range is enough once it is normal, so it counts once.
+ */
+export function armEffectiveLevel(levels: Record<ArmDomain, number>, config: Config): number {
+  const k = config.arm.kilian;
+  const [wa, wc, wt] = k.weights;
+  const clampL = (l: number) => Math.min(ARM_MAX_LEVEL, Math.max(ARM_MIN_LEVEL, l));
+  const a = clampL(levels.ankle);
+  const c = clampL(levels.calf);
+  const t = clampL(levels.control);
+  const total = wa + wc + wt + k.weakestWeight;
+  if (!(total > 0)) return (a + c + t) / 3;
+  return (wa * a + wc * c + wt * t + k.weakestWeight * Math.min(a, c, t)) / total;
+}
+
+/** Share of the 40–99 range on the Kilian scale: ((E − 1) ÷ 4)^curve. All L1 → 0, all L5 → 1. */
+export function armKilianShare(levels: Record<ArmDomain, number>, config: Config): number {
+  const e = armEffectiveLevel(levels, config);
+  const curve = config.arm.kilian.curve > 0 ? config.arm.kilian.curve : 1;
+  return Math.pow((e - ARM_MIN_LEVEL) / (ARM_MAX_LEVEL - ARM_MIN_LEVEL), curve);
 }
 
 /** NAV efficiency: predicted = routeKmEff × refPace × allowance; eff = predicted / (timeSec + penalty × errors). */
@@ -222,12 +249,33 @@ export function isShortRace(ctx: PerfContext, config: Config): boolean {
   return config.spd.allowRaces && (k === 'race' || k === 'relay_leg' || k === 'parkrun') && ctx.dEff != null && ctx.dEff <= config.spd.raceMaxKmEff + 1e-9;
 }
 
-/** A race, relay leg, parkrun or long run with enough climb, steep enough, to count as a climb (go-live plan 1). */
+/**
+ * A race, relay leg, parkrun or long run that counts as a climb (go-live plan 1): at least clb.raceMinClimbM of
+ * climb at clb.raceMinClimbPerKm per km; or (Dec 2026) a big mountain race, at least clb.bigClimb.minClimbM at
+ * clb.bigClimb.minPerKm per km; or a GPX recording with enough timed climbing to score the climbs on their own.
+ */
 export function isHillRun(ctx: PerfContext, config: Config): boolean {
   const k = ctx.perf.kind;
-  if (!config.clb.allowRaces || !(k === 'race' || k === 'relay_leg' || k === 'parkrun' || k === 'long_run')) return false;
+  const c = config.clb;
+  if (!c.allowRaces || !(k === 'race' || k === 'relay_leg' || k === 'parkrun' || k === 'long_run')) return false;
   const perKm = climbPerKm(ctx);
-  return ctx.climbM >= config.clb.raceMinClimbM - 1e-9 && perKm != null && perKm >= config.clb.raceMinClimbPerKm - 1e-9;
+  const steep = ctx.climbM >= c.raceMinClimbM - 1e-9 && perKm != null && perKm >= c.raceMinClimbPerKm - 1e-9;
+  const big = c.bigClimb.enabled && ctx.climbM >= c.bigClimb.minClimbM - 1e-9 && perKm != null && perKm >= c.bigClimb.minPerKm - 1e-9;
+  return steep || big || climbSplit(ctx, config) != null;
+}
+
+/** The score a performance gives a stat before freshness (END and CLB may have their own; see PerfScore.byStat). */
+export function scoreFor(ps: PerfScore, key: RatingKey): number | undefined {
+  return key === 'END' || key === 'CLB' ? (ps.byStat?.[key]?.score ?? ps.score) : ps.score;
+}
+
+/** The score a performance gives a stat today, after freshness (undefined once expired or unscored). */
+export function freshFor(ps: PerfScore, key: RatingKey): number | undefined {
+  if (key === 'END' || key === 'CLB') {
+    const own = ps.byStat?.[key];
+    if (own) return own.fresh;
+  }
+  return ps.fresh;
 }
 
 /**
@@ -397,7 +445,23 @@ export function scorePerformance(ctx: PerfContext, athlete: Athlete, config: Con
       if (!ageAndSexKnown) return unscored(UNSCORED.noAge);
       const std = standardTime(age, athlete.sex, ctx.dEff, config);
       const ag = std / p.timeSec;
-      return scored(runScoreFromAG(ag, config), agProvisional, { ageGrade: ag, standardSec: std });
+      const out = scored(runScoreFromAG(ag, config), agProvisional, { ageGrade: ag, standardSec: std });
+      // END and CLB earn their credits for length and height (src/engine/endurance.ts); RACE and SPD do not.
+      const byStat: PerfScore['byStat'] = {};
+      const own = (w: StatScore['working'] | undefined): StatScore | undefined => {
+        if (!w) return undefined;
+        const score = runScoreFromAG(w.creditedAgeGrade, config);
+        return { score, fresh: out.expired ? undefined : clampScore(score - out.penalty, config), working: w };
+      };
+      if (out.feeds.includes('END')) {
+        const e = own(endWorking(ag, ctx.dEff, age, athlete.sex, config));
+        if (e) byStat.END = e;
+      }
+      if (out.feeds.includes('CLB')) {
+        const c = own(clbWorking(ctx, ag, age, athlete.sex, config));
+        if (c) byStat.CLB = c;
+      }
+      return byStat.END || byStat.CLB ? { ...out, byStat } : out;
     }
     default:
       return unscored(UNSCORED.unknownKind);

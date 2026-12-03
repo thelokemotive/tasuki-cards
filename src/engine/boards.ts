@@ -7,6 +7,7 @@ import type { Athlete, DataSnapshot, Sex, TasukiEvent, YearGroup } from '../type
 import type { Config } from './config';
 import type { CourseRecord, InFormEntry, StatValue, SurgeResult, YearBand } from './types';
 import { YEAR_BANDS } from './types';
+import { scoreFor } from './scoring';
 import { addDays, dayNumber, formatLongDate, formatShortDate, monthsBetween } from './dates';
 import { displayName, yearBand } from './display';
 import { formatKm, formatTime } from './format';
@@ -299,7 +300,8 @@ export function inFormPct(d: AthleteDerived, e: InFormEntry): number {
     const pb = d.pbHistory.find((p) => p.perfId === e.perfId && p.label === e.label && p.previousBest != null);
     return pb?.previousBest ? (e.improvement / pb.previousBest) * 100 : 0;
   }
-  const score = d.ratings.perfScores.find((s) => s.perfId === e.perfId)?.score;
+  const ps = d.ratings.perfScores.find((s) => s.perfId === e.perfId);
+  const score = ps ? scoreFor(ps, e.stat ?? 'RACE') : undefined;
   const before = score != null ? score - e.improvement : 0;
   return before > 0 ? (e.improvement / before) * 100 : 0;
 }

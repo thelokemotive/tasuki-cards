@@ -19,7 +19,8 @@ import { formatLongDate, formatShortDate } from '../../engine/dates';
 import { verifyPerformance } from '../../engine/corrections';
 import { resolveContext } from '../../engine/perf';
 import type { AthleteDerived } from '../../engine/derive';
-import type { PerfScore, RatingKey } from '../../engine/types';
+import type { RatingKey } from '../../engine/types';
+import { scoreFor } from '../../engine/scoring';
 import { ExplainModal, StudentSheet } from '../components/StatExplain';
 import { ArmPanel } from '../components/ArmPanel';
 import { armSummary } from '../../engine/arm';
@@ -160,8 +161,8 @@ export function AthletePage() {
   const sparks = SPARK_KEYS.map((k) => ({
     key: k,
     points: r.perfScores
-      .filter((s): s is PerfScore & { score: number } => s.score != null && s.feeds.includes(k) && !s.unscoredReason)
-      .map((s) => ({ date: s.date, score: s.score }))
+      .filter((s) => scoreFor(s, k) != null && s.feeds.includes(k) && !s.unscoredReason)
+      .map((s) => ({ date: s.date, score: scoreFor(s, k) as number }))
       .sort((x, y) => (x.date < y.date ? -1 : 1)),
   }));
   // Gym sessions are listed in the White Season panel, not with results (they are never rated).
@@ -488,7 +489,7 @@ export function AthletePage() {
                         <strong>{s?.fresh ?? '—'}</strong>
                       </td>
                       <td className="small">
-                        {s?.unscoredReason ? <span className="muted">{s.unscoredReason}</span> : s?.expired ? <span className="muted">expired (over {derived.config.freshness.expireMonths} months)</span> : s?.feeds.join(', ')}
+                        {s?.unscoredReason ? <span className="muted">{s.unscoredReason}</span> : s?.expired ? <span className="muted">expired (over {derived.config.freshness.expireMonths} months)</span> : s?.feeds.map((f) => (f === 'END' || f === 'CLB') && s.byStat?.[f] ? `${f} ${s.byStat[f]!.fresh ?? s.byStat[f]!.score}` : f).join(', ')}
                       </td>
                       <td className="small">
                         {p.source}

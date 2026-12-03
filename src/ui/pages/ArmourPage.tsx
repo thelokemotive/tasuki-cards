@@ -84,10 +84,10 @@ export function ArmourPage() {
             <li key={t}>{t}</li>
           ))}
         </ul>
-        <div className="arm-lookup" aria-label="Sum of the three levels gives ARM">
+        <div className="arm-lookup" aria-label={config.arm.scale === 'kilian' ? 'Plate levels give ARM' : 'Sum of the three levels gives ARM'}>
           {how.lookup.map((x) => (
-            <span key={x.sum}>
-              {x.sum} → <strong>{x.arm}</strong>
+            <span key={x.label}>
+              {x.label} → <strong>{x.arm}</strong>
             </span>
           ))}
         </div>

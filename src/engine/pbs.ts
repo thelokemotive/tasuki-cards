@@ -4,6 +4,7 @@ import type { Athlete, Course, ISODate, Performance, PerfKind } from '../types';
 import type { Config } from './config';
 import type { CourseRecord, InFormEntry, PerfScore, PersonalBest, RatingKey } from './types';
 import { YEAR_BANDS } from './types';
+import { scoreFor } from './scoring';
 import { daysBetween } from './dates';
 import { yearBand, yearGroupOn } from './display';
 import { formatDelta, formatKm } from './format';
@@ -165,8 +166,9 @@ export function computeInForm(input: {
   const bestByStat = new Map<RatingKey, number>();
   const scored: InFormEntry[] = [];
   for (const s of scores) {
-    const score = s.score as number;
     for (const stat of new Set(s.feeds)) {
+      // END and CLB may have their own score for a long effort or a hill run (PerfScore.byStat).
+      const score = scoreFor(s, stat) as number;
       const prev = bestByStat.get(stat);
       if (prev != null && score <= prev) continue;
       if (prev != null && inWindow(s.date)) {
