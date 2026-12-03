@@ -36,6 +36,7 @@ import { YamaScene } from './art/YamaScene';
 import { HelpPage } from './pages/HelpPage';
 import { TrailPage } from './pupil/TrailPage';
 import { SquadHub } from './pupil/SquadHub';
+import { CrewPage } from './pupil/CrewPage';
 import { PreviewProvider, PupilPreview, usePreview } from './pupil/PupilPreview';
 import { useMyCard } from './pupil/local';
 
@@ -105,8 +106,10 @@ const VIEWER_NAV: NavItem[] = [
 ];
 
 const GYM_DESK: NavItem = { page: 'gym', to: '/gym', label: 'Gym desk', icon: '🏋' };
+/** Crew: in the pupil menu once the head coach has switched it on. */
+const CREW: NavItem = { page: 'crew', to: '/crew', label: 'Crew', icon: '🤝' };
 
-const VIEWER_TITLES: Record<string, string> = { train: 'Train', gym: 'Gym desk', home: 'Trail', card: 'My card', log: 'Log a run', squad: 'Squad', cards: 'Cards', boards: 'Boards', armour: 'Armour', athlete: 'Card' };
+const VIEWER_TITLES: Record<string, string> = { crew: 'Crew', train: 'Train', gym: 'Gym desk', home: 'Trail', card: 'My card', log: 'Log a run', squad: 'Squad', cards: 'Cards', boards: 'Boards', armour: 'Armour', athlete: 'Card' };
 
 function ToShare({ id }: { id: string }) {
   useEffect(() => navigate(`/athlete/${id}/share`), [id]);
@@ -128,6 +131,7 @@ function renderViewerPage(route: Route): ReactNode {
   if (route.page === 'armour') return <ArmourPage />;
   if (route.page === 'card') return <MyCard />;
   if (route.page === 'squad') return <SquadHub />;
+  if (route.page === 'crew') return <CrewPage />;
   if (route.page === 'cards') return <ViewerHome />;
   if (route.page === 'athlete' && route.params[0]) return route.params[1] === 'share' ? <AthletePage /> : <ToShare id={route.params[0]} />;
   return <TrailPage />;
@@ -259,7 +263,8 @@ function Shell() {
   const [me] = useMyCard();
   if (route.page === 'projector') return <ProjectorPage />;
   if (route.page === 'ekiden' && route.query.get('projector') === '1' && !viewer) return <EkidenPage />;
-  const nav = viewer ? (account?.gymStaff ? [...VIEWER_NAV, GYM_DESK] : VIEWER_NAV) : NAV;
+  const pupilNav = account?.crewOpen ? [...VIEWER_NAV.slice(0, 4), CREW, ...VIEWER_NAV.slice(4)] : VIEWER_NAV;
+  const nav = viewer ? (account?.gymStaff ? [...pupilNav, GYM_DESK] : pupilNav) : NAV;
   const activePage = viewer
     ? route.page === 'athlete'
       ? route.params[0] === me

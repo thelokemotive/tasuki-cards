@@ -27,7 +27,8 @@ import type { AppMeta, Calendar, DataSnapshot } from '../types';
 import { emptySnapshot, type Store, type TableMap, type TableName } from '../store/Store';
 import type { Changes } from '../store/changes';
 import { changesToPatches, docsToSnapshot, META_DOC, snapshotToDocs } from './codec';
-import { SCHOOL_TENANT, type RemindersCloud, type TrainCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
+import { SCHOOL_TENANT, type CheerRec, type CrewClaim, type CrewCloud, type NudgeRec, type RemindersCloud, type TrainCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
+import { cheerId, CREW_LIMITS, nudgeId } from '../engine/crew';
 import type { TrainLog } from '../engine/winterCoach/logs';
 
 const SQUAD = 'squad';
@@ -38,6 +39,11 @@ const INBOX = 'inbox';
 const TRAINLOG = 'trainlog';
 /** Pupils' phones that asked for trail reminders (firestore.rules checks every field). */
 const REMINDERS = 'reminders';
+/** Crew (firestore.rules checks every field): each pupil's follows, their coach-confirmed card, cheers and nudges. */
+const CREW = 'crew';
+const CLAIMS = 'crewclaim';
+const CHEERS = 'cheers';
+const NUDGES = 'nudges';
 /** Firestore documents hold at most 1 MiB; the compressed copy is split into parts below that. */
 const PART_BYTES = 900_000;
 
@@ -69,9 +75,27 @@ export interface Cloud {
   treadmill: TreadmillCloud;
   reminders: RemindersCloud;
   train: TrainCloud;
+  crew: CrewCloud;
   /** Whether this account is on the gym staff list (it can read the list only if it is on it). */
   isGymStaff(): Promise<boolean>;
   store: Store;
+}
+
+const isoAt = (at: unknown) => (at instanceof Timestamp ? { at: at.toDate().toISOString() } : {});
+function toCheer(id: string, d: Record<string, unknown>): CheerRec {
+  return { id, from: d.from as string, to: d.to as string, perfId: d.perfId as string, kind: d.kind as CheerRec['kind'], date: d.date as string, ...isoAt(d.at) };
+}
+function toNudge(id: string, d: Record<string, unknown>): NudgeRec {
+  return { id, from: d.from as string, to: d.to as string, kind: d.kind as NudgeRec['kind'], week: d.week as string, ...isoAt(d.at) };
+}
+function toClaim(id: string, d: Record<string, unknown>): CrewClaim {
+  return { uid: id, athleteId: d.athleteId as string, approved: d.approved === true, ...(typeof d.name === 'string' ? { name: d.name } : {}), ...(typeof d.email === 'string' ? { email: d.email } : {}), ...isoAt(d.at) };
+}
+/** Firestore `in` queries take at most 30 values. */
+function chunks<T>(xs: T[], n = 30): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
 }
 
 function toTrain(id: string, d: Record<string, unknown>): TrainLog {
@@ -324,6 +348,90 @@ export async function connect(): Promise<Cloud> {
         const u = auth.currentUser;
         if (u) await deleteDoc(doc(db, REMINDERS, `${u.uid}_${deviceId}`));
       },
+    },
+    crew: {
+      async isOpen() {
+        try {
+          return (await getDoc(doc(db, PUBLIC, 'settings'))).data()?.crew === true;
+        } catch {
+          return false;
+        }
+      },
+      setOpen: (on) => setDoc(doc(db, PUBLIC, 'settings'), { crew: on }, { merge: true }),
+      async mine() {
+        const u = auth.currentUser;
+        if (!u) return null;
+        const d = (await getDoc(doc(db, CREW, u.uid))).data();
+        if (!d) return null;
+        const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
+        return { follows: list(d.follows), muted: list(d.muted), news: d.news === true, nudges: d.nudges !== false };
+      },
+      async save(p) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        await setDoc(doc(db, CREW, u.uid), { uid: u.uid, follows: p.follows.slice(0, CREW_LIMITS.follows), muted: p.muted.slice(0, CREW_LIMITS.muted), news: p.news, nudges: p.nudges, at: serverTimestamp() });
+      },
+      async leave() {
+        const u = auth.currentUser;
+        if (!u) return;
+        await Promise.all([deleteDoc(doc(db, CREW, u.uid)), deleteDoc(doc(db, CLAIMS, u.uid))]);
+      },
+      async claim() {
+        const u = auth.currentUser;
+        if (!u) return null;
+        const d = await getDoc(doc(db, CLAIMS, u.uid));
+        return d.exists() ? toClaim(d.id, d.data()) : null;
+      },
+      async setClaim(athleteId) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        await setDoc(doc(db, CLAIMS, u.uid), { uid: u.uid, athleteId, ...(u.email ? { email: u.email } : {}), ...(u.displayName ? { name: u.displayName } : {}), at: serverTimestamp() });
+      },
+      async cheersTo(ids) {
+        const parts = await Promise.all(chunks([...new Set(ids)]).map((c) => getDocs(query(collection(db, CHEERS), where('to', 'in', c)))));
+        return parts.flatMap((s) => s.docs.map((d) => toCheer(d.id, d.data())));
+      },
+      async cheersFrom(athleteId) {
+        const s = await getDocs(query(collection(db, CHEERS), where('from', '==', athleteId)));
+        return s.docs.map((d) => toCheer(d.id, d.data()));
+      },
+      async cheer(c) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        await setDoc(doc(db, CHEERS, cheerId(c.from, c.perfId)), { uid: u.uid, from: c.from, to: c.to, perfId: c.perfId, kind: c.kind, date: c.date, at: serverTimestamp() });
+      },
+      uncheer: (id) => deleteDoc(doc(db, CHEERS, id)),
+      async nudgesTo(athleteId, week) {
+        const s = await getDocs(query(collection(db, NUDGES), where('to', '==', athleteId)));
+        return s.docs.map((d) => toNudge(d.id, d.data())).filter((n) => n.week === week);
+      },
+      async nudgesSent(week) {
+        const u = auth.currentUser;
+        if (!u) return [];
+        const s = await getDocs(query(collection(db, NUDGES), where('uid', '==', u.uid)));
+        return s.docs.map((d) => toNudge(d.id, d.data())).filter((n) => n.week === week);
+      },
+      async nudge(n) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        await setDoc(doc(db, NUDGES, nudgeId(n.from, n.to, n.week)), { uid: u.uid, from: n.from, to: n.to, kind: n.kind, week: n.week, at: serverTimestamp() });
+      },
+      watchClaims: (cb) =>
+        onSnapshot(
+          collection(db, CLAIMS),
+          (snap) => cb(snap.docs.map((d) => toClaim(d.id, d.data()))),
+          () => cb([]),
+        ),
+      approve: (uid, ok) => setDoc(doc(db, CLAIMS, uid), { approved: ok }, { merge: true }),
+      removeClaim: (uid) => deleteDoc(doc(db, CLAIMS, uid)),
+      async recent() {
+        const since = Timestamp.fromMillis(Date.now() - 28 * 86_400_000);
+        const [c, n] = await Promise.all([getDocs(query(collection(db, CHEERS), where('at', '>=', since))), getDocs(query(collection(db, NUDGES), where('at', '>=', since)))]);
+        const newest = <T extends { at?: string }>(a: T, b: T) => (b.at ?? '').localeCompare(a.at ?? '');
+        return { cheers: c.docs.map((d) => toCheer(d.id, d.data())).sort(newest), nudges: n.docs.map((d) => toNudge(d.id, d.data())).sort(newest) };
+      },
+      removeCheer: (id) => deleteDoc(doc(db, CHEERS, id)),
+      removeNudge: (id) => deleteDoc(doc(db, NUDGES, id)),
     },
     store: new FirestoreStore(db),
   };
