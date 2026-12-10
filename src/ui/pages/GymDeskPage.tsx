@@ -6,6 +6,7 @@ import { Field, PageHeader, Panel } from '../components/common';
 import { useData } from '../data/DataContext';
 import { useAccount } from '../cloud/account';
 import { useToast } from '../components/Toast';
+import { Link } from '../router';
 import { displayName, fullName } from '../../engine/display';
 import { normaliseName } from '../../engine/names';
 import { inWinterProgramme } from '../../engine/white';
@@ -80,7 +81,7 @@ export function GymDeskPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="Gym desk" subtitle={`Credit a session to the runners who did it. ${formatLongDate(date)}. One session per runner per day counts.`} />
+      <PageHeader title="Gym desk" subtitle={`Credit a session to the runners who did it. ${formatLongDate(date)}. One session per runner per day counts.`} actions={<Link className="btn" to="/wall">🖥 Gym wall screen</Link>} />
       <Panel title="1 · Who did it">
         <input className="input" placeholder="Type a name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a runner" />
         <div className="desk-roster">

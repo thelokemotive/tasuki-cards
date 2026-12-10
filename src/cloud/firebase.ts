@@ -298,9 +298,19 @@ export async function connect(): Promise<Cloud> {
       watchAll(cb) {
         return onSnapshot(collection(db, TRAINLOG), (snap) => cb(snap.docs.map((d) => toTrain(d.id, d.data()))), () => cb([]));
       },
-      query: (id, text) => setDoc(doc(db, TRAINLOG, id), { query: text }, { merge: true }),
-      reply: (id, text) => setDoc(doc(db, TRAINLOG, id), { reply: text }, { merge: true }),
+      query: (id, q) => setDoc(doc(db, TRAINLOG, id), { query: q }, { merge: true }),
+      answer: (id, a) => setDoc(doc(db, TRAINLOG, id), { answer: a }, { merge: true }),
       remove: (id) => deleteDoc(doc(db, TRAINLOG, id)),
+      async dispatch() {
+        try {
+          const d = (await getDoc(doc(db, PUBLIC, 'dispatch'))).data();
+          if (!d || !(d.audio instanceof Bytes)) return null;
+          return { audio: d.audio.toUint8Array(), mime: String(d.mime ?? 'audio/mp4'), sec: Number(d.sec ?? 0), at: String(d.at ?? ''), ...(typeof d.title === 'string' ? { title: d.title } : {}) };
+        } catch {
+          return null;
+        }
+      },
+      saveDispatch: (x) => setDoc(doc(db, PUBLIC, 'dispatch'), { audio: Bytes.fromUint8Array(x.audio), mime: x.mime, sec: Math.min(120, Math.max(1, Math.round(x.sec))), at: x.at, ...(x.title ? { title: x.title.slice(0, 80) } : {}) }),
       async loadStaff() {
         try {
           const d = (await getDoc(doc(db, 'access', 'staff'))).data();

@@ -21,6 +21,9 @@
 .wc-foot { border-top: 0.3mm solid #999; padding-top: 2mm; font-size: 3mm; }
 .wc-small { font-size: 3mm; color: #444; }
 
+.wc-duty { font-size: 3.6mm; }
+.wc-duty li { margin-bottom: 1mm; }
+
 @page workoutcard { size: A4 portrait; margin: 0; }
 @media print {
   .wc-sheets { display: block; gap: 0; }

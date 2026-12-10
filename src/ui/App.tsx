@@ -21,6 +21,7 @@ import { EventPage } from './pages/EventPage';
 import { PrintStudioPage } from './pages/PrintStudioPage';
 import { BoardsPage } from './pages/BoardsPage';
 import { ProjectorPage } from './pages/ProjectorPage';
+import { WallPage } from './pages/WallPage';
 import { HandicapPage } from './pages/HandicapPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ScenesPage } from './pages/ScenesPage';
@@ -262,6 +263,7 @@ function Shell() {
   const preview = usePreview();
   const [me] = useMyCard();
   if (route.page === 'projector') return <ProjectorPage />;
+  if (route.page === 'wall') return <WallPage />;
   if (route.page === 'ekiden' && route.query.get('projector') === '1' && !viewer) return <EkidenPage />;
   const pupilNav = account?.crewOpen ? [...VIEWER_NAV.slice(0, 4), CREW, ...VIEWER_NAV.slice(4)] : VIEWER_NAV;
   const nav = viewer ? (account?.gymStaff ? [...pupilNav, GYM_DESK] : pupilNav) : NAV;

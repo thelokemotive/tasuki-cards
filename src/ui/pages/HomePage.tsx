@@ -15,6 +15,9 @@ import { YamaScene, moodFor } from '../art/YamaScene';
 import { TreadmillInbox } from '../treadmill/TreadmillInbox';
 import { CrewAdmin } from '../crew/CrewAdmin';
 import { TrainInbox } from '../coach/TrainInbox';
+import { DispatchRecorder } from '../pupil/train/Dispatch';
+import { useAccount } from '../cloud/account';
+import { dispatchScript } from '../../engine/winterCoach/story';
 
 function greeting(now: Date): { jp: string; en: string } {
   const h = now.getHours();
@@ -63,6 +66,7 @@ function SquadMountain({ counts }: { counts: Record<string, number> }) {
 
 export function HomePage() {
   const { snapshot, derived, today, config } = useData();
+  const account = useAccount();
   const athletes = snapshot.athletes.filter((a) => a.active);
   const lastWeek = useMemo(() => (athletes.length ? deriveAll(snapshot, addDays(derived.asOf, -7), config) : null), [snapshot, derived.asOf, config, athletes.length]);
   const ups = useMemo(() => (lastWeek ? levelUps(lastWeek, derived) : []), [lastWeek, derived]);
@@ -146,6 +150,11 @@ export function HomePage() {
       </Hero>
       <TreadmillInbox />
       <TrainInbox />
+      {account?.train && !account.viewer && config.winter.whiteEnabled && today >= addDays(config.winter.season.start, -7) && today <= config.winter.season.end && (
+        <Panel title="🎙 Monday Trail Dispatch" actions={<Link className="btn btn-sm" to="/wall">🖥 Gym wall screen</Link>}>
+          <DispatchRecorder prompt={dispatchScript(derived.teamKm, config.winter.route)} />
+        </Panel>
+      )}
       <CrewAdmin />
 
       <div className="home-tiles">

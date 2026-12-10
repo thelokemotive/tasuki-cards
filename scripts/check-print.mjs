@@ -166,7 +166,7 @@ try {
     }
   }
 
-  // 4. Winter Coach laminated workout pack: one A4 portrait page per card plus a cover, nothing cut off.
+  // 4. Winter Coach laminated workout pack: one A4 portrait page per card plus a cover and the duty-staff cue card, nothing cut off.
   await page.emulateMediaType('screen');
   await page.goto(`${url}#/cards?sheet=workouts`, { waitUntil: 'load' });
   await page.waitForSelector('.wc-page', { timeout: 15000 });
@@ -174,7 +174,7 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   const wc = await page.evaluate(() => {
     const pages = [...document.querySelectorAll('.wc-page')];
-    const over = pages.filter((p) => p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2).map((p) => p.getAttribute('data-workout') ?? 'cover');
+    const over = pages.filter((p) => p.scrollHeight > p.clientHeight + 2 || p.scrollWidth > p.clientWidth + 2).map((p) => p.getAttribute('data-workout') ?? p.getAttribute('data-page') ?? 'cover');
     return { pages: pages.length, over };
   });
   check('Workout cards: nothing cut off on any page', wc.over.length === 0, wc.over.join(', '));

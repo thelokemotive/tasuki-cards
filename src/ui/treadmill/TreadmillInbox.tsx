@@ -8,7 +8,7 @@ import { Panel, newId } from '../components/common';
 import { useToast } from '../components/Toast';
 import { Link } from '../router';
 import { approveLog, reviewLog, sender } from '../../engine/treadmill/inbox';
-import { averageKmh } from '../../engine/treadmill/session';
+import { averageKmh, treadmillClimbM } from '../../engine/treadmill/session';
 import { formatShortDate } from '../../engine/dates';
 import { formatTime } from '../../engine/format';
 import { fullName } from '../../engine/display';
@@ -77,7 +77,7 @@ export function TreadmillInbox() {
               <div className="tm-body">
                 <div className="tm-nums">
                   {log.distanceKm.toFixed(3)} km · {formatTime(log.timeSec)}
-                  {log.inclinePct != null ? ` · ${log.inclinePct.toFixed(1)}%` : ''}
+                  {log.inclinePct != null ? ` · ${log.inclinePct.toFixed(1)}%${log.inclineFrom === 'kcal' ? ` average (from ${log.kcal} kcal) · ≈${treadmillClimbM(log.distanceKm, log.inclinePct)} m up` : ''}` : ''}
                   {log.speedKmh != null ? ` · ${log.speedKmh.toFixed(1)} km/h` : ''}
                 </div>
                 <div className="small">

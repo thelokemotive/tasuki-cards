@@ -169,6 +169,10 @@ export interface GymSession {
   bodyweight?: boolean;
   /** Run outside (card R): distance if known. */
   km?: number;
+  /** Run outside: metres climbed, when a watch file gave it. */
+  climbM?: number;
+  /** Read from a watch or phone file (GPX, TCX, FIT): only the summary is kept. */
+  file?: 'gpx' | 'tcx' | 'fit';
   /** Who logged it: the pupil in the app, a member of staff at the gym desk, or the coach. */
   loggedBy?: 'pupil' | 'staff' | 'coach';
 }

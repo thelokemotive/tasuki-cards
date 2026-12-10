@@ -55,7 +55,7 @@ export function doneSessions(perfs: Performance[], asOf: ISODate): DoneSession[]
   for (const p of perfs) {
     if (p.deleted || p.date > asOf) continue;
     if (p.kind === 'gym_session' && p.gym) {
-      out.push({ date: p.date, workout: p.gym.workout, card: p.gym.card as CardLetter | 'R', effort: p.effort, minutes: p.gym.minutes, hurt: p.gym.hurt });
+      out.push({ date: p.date, workout: p.gym.workout, card: p.gym.card as CardLetter | 'R', effort: p.effort, minutes: p.gym.minutes, hurt: p.gym.hurt, ...(p.gym.km ? { km: p.gym.km } : {}), ...(p.gym.climbM ? { climbM: p.gym.climbM } : {}) });
     } else if (countsForRatings(p) && ['treadmill', 'race', 'relay_leg', 'parkrun', 'long_run', 'circuit', 'climb', 'descent', 'nav'].includes(p.kind)) {
       const race = p.kind === 'race' || p.kind === 'relay_leg' || p.kind === 'parkrun' || p.kind === 'circuit';
       out.push({ date: p.date, card: 'R', effort: p.effort ?? (race ? 9 : 6), minutes: p.timeSec ? Math.round(p.timeSec / 60) : 20 });

@@ -102,8 +102,14 @@ describe('White Season reminders (Winter Coach)', () => {
   const streak = { athleteId: 'a', currentStreak: 3, bestStreak: 3, status: 'active' as const, holidayBonusFlames: 0, weeks: [] };
   const base = { slot: 'thursday' as const, today: '2027-01-14', streak, holidayWeeks: new Set<string>(), winterWeeks: new Set<string>(), circuitEntered: false, pending: 0, companion: 'falcon' as const, ways: 'a run', milestones: [4], prefs: { thursday: true, saturday: true, monday: true } };
   const white = { sessions: 1, target: 2, holiday: false, daysSinceLast: 2, slip: { name: 'Endurance', now: 74, skip: 72 }, card: 'A2 Running Economy & Achilles (27 min)' };
-  it('shows the loss as information, with the card to do', () => {
+  it('says what the next session adds (readiness framing, the default), with the card to do', () => {
     const m = reminderFor({ ...base, white })!;
+    expect(m.title).toBe('One session to spring-ready');
+    expect(m.body).toBe("Your Endurance is 74: one more session this week keeps it climbing toward the spring trails. Today's card: A2 Running Economy & Achilles (27 min).");
+    expect(`${m.title} ${m.body}`).not.toMatch(/lose|lost|fail|lazy|disappoint|slip|fade/i);
+  });
+  it('shows the loss as information when the coach chose loss framing', () => {
+    const m = reminderFor({ ...base, white: { ...white, framing: 'loss' } })!;
     expect(m.title).toBe('One session keeps your Winter Form');
     expect(m.body).toBe("Your Endurance is set to slip from 74 to 72 without training. Today's card: A2 Running Economy & Achilles (27 min).");
     expect(m.url).toBe('./#/train');

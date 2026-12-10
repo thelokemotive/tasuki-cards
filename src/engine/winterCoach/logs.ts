@@ -28,6 +28,12 @@ export interface TrainLog {
   hurt: boolean;
   bodyweight?: boolean;
   km?: number;
+  /** Metres climbed (a run read from a watch file, or a treadmill's calories). */
+  climbM?: number;
+  /** The run was read from a watch or phone file (only its summary was sent; never the GPS points). */
+  file?: 'gpx' | 'tcx' | 'fit';
+  /** How the pupil confirmed a session the coach asked about (preset taps; no free-text chat). */
+  answer?: TrainAnswer;
   sport?: 'ski' | 'snowboard' | 'none';
   by: 'pupil' | 'staff';
   /** The coach asked for evidence. */
@@ -37,7 +43,30 @@ export interface TrainLog {
   at?: string;
 }
 
-export type NewTrainLog = Omit<TrainLog, 'id' | 'uid' | 'email' | 'name' | 'query' | 'reply' | 'at'>;
+export type NewTrainLog = Omit<TrainLog, 'id' | 'uid' | 'email' | 'name' | 'query' | 'reply' | 'answer' | 'at'>;
+
+/**
+ * A pupil's answer to the coach's question, as one tap (safeguarding review, Dec 2026: no private free-text
+ * channel between an adult and a child inside the app). Each is written to the log the coach can see.
+ */
+export const TRAIN_ANSWERS = {
+  staff: 'Done in the gym with staff on duty',
+  parent: 'Done at home; a parent or carer knew',
+  outside: 'Run outside: my watch or phone recorded it',
+  date: 'Wrong date or details: please delete it',
+} as const;
+export type TrainAnswer = keyof typeof TRAIN_ANSWERS;
+
+/** What the coach can ask about a log: preset questions only, for the same reason. */
+export const TRAIN_QUESTIONS = {
+  staff: 'Which member of staff was on duty? Ask them to confirm at the gym desk.',
+  file: 'Could you upload the watch or phone file for this run?',
+  parent: 'Was this done at home with a parent or carer knowing?',
+  details: 'Please check the date and the details.',
+} as const;
+export type TrainQuestion = keyof typeof TRAIN_QUESTIONS;
+/** A question as shown (older logs may hold free text). */
+export const questionText = (q: string) => (TRAIN_QUESTIONS as Record<string, string>)[q] ?? q;
 
 /** A log checked on the pupil's phone before it is sent. Returns problems (empty = fine). */
 export function checkTrainLog(log: NewTrainLog, today: ISODate): string[] {
@@ -47,6 +76,7 @@ export function checkTrainLog(log: NewTrainLog, today: ISODate): string[] {
   if (!(log.minutes >= 1 && log.minutes <= 240)) out.push('Minutes must be between 1 and 240.');
   if (!(log.effort >= 0 && log.effort <= 10)) out.push('Effort is 0 to 10.');
   if (log.km != null && !(log.km > 0 && log.km <= 60)) out.push('Distance must be between 0 and 60 km.');
+  if (log.climbM != null && !(Number.isInteger(log.climbM) && log.climbM >= 0 && log.climbM <= 3000)) out.push('Climb must be between 0 and 3000 m.');
   if (log.card === 'R' && log.km && log.minutes && (log.minutes * 60) / log.km < 150) out.push('Faster than 2:30 per km: check the time and distance.');
   return out;
 }
@@ -84,7 +114,7 @@ export const perfIdFor = (log: Pick<TrainLog, 'id'>) => `app-${log.id}`;
 /** The gym session approving a log saves (a run outside is card R). Never feeds a rating. */
 export function trainLogPerformance(log: TrainLog, config: Config, now: string): Performance {
   const w = log.workout ? WORKOUTS.find((x) => x.id === log.workout) : undefined;
-  const raw = `${log.by === 'staff' ? 'Gym desk' : 'App'}: ${w ? w.title : log.card === 'R' ? 'Run outside' : `Card ${log.card}`}${log.tier ? ` (tier ${log.tier})` : ''}, ${log.minutes} min, effort ${log.effort}/10${log.km ? `, ${log.km} km` : ''}${log.bodyweight ? ', bodyweight' : ''}${log.hurt ? ', something hurt' : ''}${log.email ? ` · ${log.email}` : ''}`;
+  const raw = `${log.by === 'staff' ? 'Gym desk' : 'App'}: ${w ? w.title : log.card === 'R' ? 'Run outside' : `Card ${log.card}`}${log.tier ? ` (tier ${log.tier})` : ''}, ${log.minutes} min, effort ${log.effort}/10${log.km ? `, ${log.km} km` : ''}${log.climbM ? `, ${log.climbM} m climb` : ''}${log.file ? ` (from a ${log.file.toUpperCase()} file)` : ''}${log.answer ? ` · pupil: ${TRAIN_ANSWERS[log.answer]}` : log.reply ? ` · pupil: ${log.reply}` : ''}${log.bodyweight ? ', bodyweight' : ''}${log.hurt ? ', something hurt' : ''}${log.email ? ` · ${log.email}` : ''}`;
   return {
     id: perfIdFor(log),
     athleteId: log.athleteId,
@@ -99,6 +129,8 @@ export function trainLogPerformance(log: TrainLog, config: Config, now: string):
       minutes: log.minutes,
       ...(log.bodyweight ? { bodyweight: true } : {}),
       ...(log.km ? { km: log.km } : {}),
+      ...(log.climbM ? { climbM: log.climbM } : {}),
+      ...(log.file ? { file: log.file } : {}),
       loggedBy: log.by,
     },
     effort: log.effort,

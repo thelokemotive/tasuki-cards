@@ -12,6 +12,7 @@ import { inWinterProgramme, snapMonday, suggestKmPerSession } from '../../../eng
 import { Field, Panel } from '../../components/common';
 import { useToast } from '../../components/Toast';
 import { useData } from '../../data/DataContext';
+import { TreadmillCalibration } from './TreadmillCalibration';
 
 type W = Config['winter'];
 
@@ -166,8 +167,22 @@ export function WhiteSeasonTab() {
     </Field>
   );
 
+  const framing = w.framing ?? 'readiness';
   return (
     <div className="stack">
+      <Panel title="Winter Coach: how a pupil's form is talked about">
+        <p className="small muted">
+          Readiness (the default): each stat is shown as how ready a pupil is for the spring, and what the next sessions add. A dip is never announced. Loss: the original wording, where a stat that slips shows frost and what fades. The research for this project found that for 11–18s the loss wording raises dread and drop-out after a missed week; it is kept only as an option.
+        </p>
+        <div className="row" role="radiogroup" aria-label="Framing" style={{ gap: 8 }}>
+          {(['readiness', 'loss'] as const).map((f) => (
+            <button key={f} role="radio" aria-checked={framing === f} className={`btn btn-sm${framing === f ? ' btn-primary' : ''}`} data-testid={`framing-${f}`} onClick={() => framing !== f && save({ framing: f }, `Winter Coach framing: ${f}`, w)}>
+              {f === 'readiness' ? 'Readiness (recommended)' : 'Loss'}
+            </button>
+          ))}
+        </div>
+      </Panel>
+      <TreadmillCalibration />
       <Panel title="Winter Ekiden: km per session (confirm once at launch)">
         <p className="small muted">
           Total km = credited sessions (term and holiday, everyone on the winter roster) × km per session. Suggested: {suggested ?? '—'} km = {Math.max(0, ...w.route.map((s) => s.km))} km ÷ ({winterRoster.length} runners × {w.season.termWeeks.length} counted weeks), rounded to 0.05 km, which reaches the finish in late March if runners average one session a week.

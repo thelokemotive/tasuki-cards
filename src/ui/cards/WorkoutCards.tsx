@@ -44,6 +44,40 @@ function Block({ w, bodyweight }: { w: Workout; bodyweight: boolean }) {
   );
 }
 
+/** The duty member of staff's cue card: one A4 page, kept at the gym desk. */
+export function DutyStaffCard() {
+  return (
+    <section className="wc-page wc-duty" data-page="duty">
+      <h1>On duty in the gym: the 60-second guide</h1>
+      <p>Thank you for covering. Runners train here on their own or in pairs; your job is to credit sessions, keep it safe and keep it friendly. You do not need to coach.</p>
+      <h2>1 · Crediting a session</h2>
+      <ul>
+        <li>Ask: <strong>“Which card and tier?”</strong> The answer is a code such as <strong>A2</strong> (it is on the card they used).</li>
+        <li>On the gym tablet or your phone: Tasuki Cards → <strong>Gym desk</strong>: tick the names, choose the code, Save. Or write it on the paper Gym Log sheet.</li>
+        <li>One session per runner per day counts; three a week is the most. Runners who logged it themselves in the app need nothing from you.</li>
+      </ul>
+      <h2>2 · Safety</h2>
+      <ul>
+        <li><strong>Pain is a stop sign.</strong> Anyone who says something hurts (not just “hard”) stops that exercise. Credit what they did and tell the coach. Never encourage “pushing through”.</li>
+        <li>Treadmills: safety clip on, start at 0, hands off the rails, change the incline before the speed. One runner per treadmill.</li>
+        <li>Plyometrics (pogos, landings) on the mats, in trainers, never on a hard floor in socks.</li>
+        <li>Year 7–9 runners training in the holidays need a parent or staff member to know (the app asks them).</li>
+      </ul>
+      <h2>3 · What to say</h2>
+      <ul>
+        <li>Praise the doing, not the body: <em>“Nice, that’s one toward spring-ready.”</em> <em>“Good control on those lowers.”</em></li>
+        <li>No comments on weight, shape or food. Treadmill calories are only used to work out the climb; nobody types their weight in (Quick Start).</li>
+        <li>No comparing runners, no lists of who has or has not trained. The wall screen shows only the squad’s total, on purpose.</li>
+      </ul>
+      <h2>4 · The wall screen</h2>
+      <p>On the gym tablet or TV, open Tasuki Cards → Gym desk → <strong>Gym wall screen</strong>. It has a big interval timer (Space starts it), a calf-raise tempo bar, the squad’s kilometres and this week’s coach dispatch. Press F for full screen.</p>
+      <h2>5 · If you are worried about a runner</h2>
+      <p>Follow the school’s safeguarding procedure and tell the Designated Safeguarding Lead the same day. The app has no private messaging: coaches and runners only exchange preset questions and answers about logs.</p>
+      <p className="wc-small">Keep this page at the gym desk. The workout cards that follow are the same ones the app suggests.</p>
+    </section>
+  );
+}
+
 export function WorkoutCards({ workouts, config }: { workouts: Workout[]; config: Config }) {
   const tn = config.winter.tierNames;
   return (
@@ -77,6 +111,7 @@ export function WorkoutCards({ workouts, config }: { workouts: Workout[]; config
         </ul>
         <p className="wc-small">Videos for every exercise are linked in the app (Train → Start → tap an exercise). Sources: the squad’s research pack (youth strength and conditioning; incline treadmill training).</p>
       </section>
+      <DutyStaffCard />
       {workouts.map((w) => (
         <section key={w.id} className="wc-page" data-workout={w.id}>
           <header className="wc-head">
