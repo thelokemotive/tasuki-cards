@@ -233,7 +233,7 @@ service cloud.firestore {
         && d.uid == request.auth.uid
         && shortId(d.from) && shortId(d.to) && shortId(d.perfId) && d.to != d.from
         && id == d.from + '_' + d.perfId
-        && d.kind in ['fire', 'clap', 'goat', 'strong']
+        && d.kind in ['fire', 'clap', 'goat', 'strong', 'congrats']
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.at == request.time
         && linkedAs(d.from) && follows(d.to);

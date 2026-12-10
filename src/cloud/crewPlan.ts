@@ -3,7 +3,8 @@
 //
 // Monday: a round-up of the week's news from the runners the pupil follows (PBs, stat rises, badges) and how many
 // cheers their own results got, for pupils who chose "crew news". Thursday and Saturday: who nudged them this
-// week, only while their week is still open, for pupils who allow nudges. Never more than one crew notification
+// week, only while their week is still open, for pupils who allow nudges; otherwise, for pupils who chose crew news,
+// the newest Bonkers Feat from their crew since the last slot. Never more than one crew notification
 // a slot; a muted runner is never mentioned; the runner a pupil is "linked" to must have been confirmed by a coach
 // (crewclaim.approved) before cheers and nudges reach that phone.
 import type { ISODate, ISOWeek } from '../types';
@@ -12,7 +13,7 @@ import type { DeviceDoc, Planned } from './reminderPlan';
 import { PUSH_HOSTS } from './reminderPlan';
 import type { ReminderSlot } from '../engine/reminders';
 import { crewFeed, isCheerKind, isNudgeKind, liveFollows, nudgeOf, type CheerKind, type CrewPrefs, type NudgeKind } from '../engine/crew';
-import { daysBetween, isoWeek } from '../engine/dates';
+import { addDays, daysBetween, isoWeek } from '../engine/dates';
 import { displayName } from '../engine/display';
 import { trailWeek } from '../engine/trail';
 
@@ -90,6 +91,13 @@ export function planCrew(
         const one = mine.length === 1 ? nudgeOf(mine[0].kind as NudgeKind) : undefined;
         message = { title: `${who} nudged you`, body: one ? `${one.emoji} ${one.text}` : '🔥 One run by Sunday keeps your trail going.', tag: 'crew', url: './#/crew', badge: true };
       }
+    }
+    // Bonkers Feats (Duolingo's "your friend just..."): on Thursday and Saturday, when nobody nudged, the newest feat
+    // from the crew since the last slot (Monday–Thursday, then Friday–Saturday), for pupils who chose crew news.
+    if (!message && (slot === 'thursday' || slot === 'saturday') && crew.news) {
+      const since = addDays(today, slot === 'thursday' ? -3 : -1);
+      const feat = crewFeed(derived, liveFollows(crew, derived).filter((id) => !muted.has(id)), today, config, 4).find((x) => x.kind === 'feat' && x.date >= since);
+      if (feat) message = { title: `${feat.icon} Crew legend alert`, body: `${feat.text} ${feat.quip ?? ''} Send a 🎉?`.replace(/\s+/g, ' ').trim(), tag: 'crew', url: './#/crew', badge: false };
     }
     if (!message) {
       out.quiet++;

@@ -66,3 +66,23 @@ describe('the Monday round-up', () => {
     expect(planCrew(pubMon, [dev('u2', open.athlete.id)], [crew('u1', { news: true })], claim, cheers, [], MON, 'monday').send).toHaveLength(0);
   });
 });
+
+describe('Bonkers Feats on Thursday and Saturday', () => {
+  const withFeat = (date: string) => {
+    const p = pubOn(THU);
+    const d = p.derived.athletes.get(kept.athlete.id)!;
+    d.feats = [...(d.feats ?? []), { id: `${kept.athlete.id}~c333~2026`, metric: 'climb', at: 333, date, icon: '🗼', text: 'has climbed Tokyo Tower (333 m) since September.', quip: 'Then asked where the lift was.', what: 'Tokyo Tower (333 m)', anim: 'rocket' }];
+    return p;
+  };
+  it('a pupil who chose crew news hears about the newest feat from their crew, with a congrats prompt', () => {
+    const plan = planCrew(withFeat(THU), [dev('u1', open.athlete.id)], [crew('u1', { news: true, follows: [kept.athlete.id] })], [], [], [], THU, 'thursday');
+    expect(plan.send).toHaveLength(1);
+    expect(plan.send[0].message.title).toBe('🗼 Crew legend alert');
+    expect(plan.send[0].message.body).toMatch(/^\w+ the .+ has climbed Tokyo Tower \(333 m\) since September\. Then asked where the lift was\. Send a 🎉\?$/);
+  });
+  it('not without crew news, not for a muted runner, and not twice (Saturday only covers Friday and Saturday)', () => {
+    expect(planCrew(withFeat(THU), [dev('u1', open.athlete.id)], [crew('u1', { follows: [kept.athlete.id] })], [], [], [], THU, 'thursday').send).toHaveLength(0);
+    expect(planCrew(withFeat(THU), [dev('u1', open.athlete.id)], [crew('u1', { news: true, follows: [kept.athlete.id], muted: [kept.athlete.id] })], [], [], [], THU, 'thursday').send).toHaveLength(0);
+    expect(planCrew(withFeat(THU), [dev('u1', open.athlete.id)], [crew('u1', { news: true, follows: [kept.athlete.id] })], [], [], [], '2026-11-21', 'saturday').send).toHaveLength(0);
+  });
+});

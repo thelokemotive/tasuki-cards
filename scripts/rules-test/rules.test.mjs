@@ -170,6 +170,7 @@ await t('crew: a coach cannot change the card on a link', assertFails(updateDoc(
 await t('crew: a coach confirms the link', assertSucceeds(updateDoc(doc(coach, 'crewclaim', 'pupilA1'), { approved: true })));
 await t('crew: a cheer for a runner followed', assertSucceeds(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9'))));
 await t('crew: changing it to another preset', assertSucceeds(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9', { kind: 'goat' }))));
+await t('crew: a 🎉 congrats on a Bonkers Feat', assertSucceeds(setDoc(doc(pupil, 'cheers', 'ath-1_ath-2~c333~2026'), cheer('pupilA1', 'ath-1', 'ath-2', 'ath-2~c333~2026', { kind: 'congrats' }))));
 await t('crew: a cheer in words', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-8'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-8', { kind: 'nice run!' }))));
 await t('crew: a cheer with a comment', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-8'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-8', { text: 'hi' }))));
 await t('crew: a cheer as another card', assertFails(setDoc(doc(pupil, 'cheers', 'ath-5_perf-8'), cheer('pupilA1', 'ath-5', 'ath-2', 'perf-8'))));

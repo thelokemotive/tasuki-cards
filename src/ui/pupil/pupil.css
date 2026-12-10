@@ -266,3 +266,6 @@
 @media (prefers-reduced-motion: reduce) {
   .trail *, .celebrate *, .pick *, .trail-companion, .trail-reveal, .celebrate { animation: none !important; transition: none !important; }
 }
+
+.crew-title { margin: 6px 0 0; }
+.crew-quip { font-style: italic; color: var(--ink-2, #4b5063); }

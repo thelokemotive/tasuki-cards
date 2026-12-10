@@ -5,6 +5,8 @@
 // Off until the head coach switches it on; the website only.
 import './pupil.css';
 import { useEffect, useMemo, useState } from 'react';
+import { CongratsPopup } from './Congrats';
+import { epicTitle, nextRung, schoolYearStart, totalsSince } from '../../engine/feats';
 import { useAccount, type CheerRec, type CrewClaim, type NudgeRec } from '../cloud/account';
 import { useData } from '../data/DataContext';
 import { useToast } from '../components/Toast';
@@ -178,12 +180,27 @@ export function CrewPage() {
     .slice(0, q ? 20 : 8);
   const full = follows.length >= CREW_LIMITS.follows;
 
+  // The pupils' copy has no gym sessions, so runs logged in Train only show through the feats already passed.
+  const seen = totalsSince(mine.perfs, schoolYearStart(today), today);
+  const top = (m: 'climb' | 'km') => Math.max(0, ...(mine.feats ?? []).filter((f) => f.metric === m).map((f) => f.at));
+  const myTotals = { climb: Math.max(seen.climb, top('climb')), km: Math.max(seen.km, top('km')) };
+  const rung = nextRung(myTotals);
   return (
     <div className="stack crew">
+      <CongratsPopup me={me} cheers={cheers} derived={derived} muted={prefs.muted} />
       <section className="trail-panel">
         <h1 className="trail-h" style={{ fontSize: '1.3rem' }}>
           Your crew
         </h1>
+        <p className="crew-title" data-testid="epic-title">
+          Your crew knows you as <strong>{epicTitle(mine.athlete)}</strong>
+          {rung ? (
+            <span className="small muted">
+              {' '}
+              · {rung.metric === 'climb' ? `${rung.left} m more climbing` : `${rung.left} km more`} and they hear you reached {rung.what}.
+            </span>
+          ) : null}
+        </p>
         <p className="small" style={{ margin: 0 }}>
           Follow the runners you train with. See their PBs and badges, keep your weeks going together, and cheer them on. Cheers and nudges are picked from a fixed list: there are no messages or comments.
         </p>
@@ -263,7 +280,7 @@ export function CrewPage() {
       <section className="trail-panel">
         <h2 className="trail-h">Crew news</h2>
         {feed.length === 0 ? (
-          <p className="small muted" style={{ margin: 0 }}>{follows.length ? 'No news from your crew in the last two weeks yet.' : 'News from the runners you follow shows here: PBs, stat rises, badges and streaks.'}</p>
+          <p className="small muted" style={{ margin: 0 }}>{follows.length ? 'No news from your crew in the last two weeks yet.' : 'News from the runners you follow shows here: legendary feats, PBs, stat rises, badges and streaks.'}</p>
         ) : (
           <ul className="crew-feed">
             {feed.map((x) => {
@@ -276,6 +293,7 @@ export function CrewPage() {
                   </span>
                   <div className="crew-item-body">
                     <div>{x.text}</div>
+                    {x.quip && <div className="small crew-quip">{x.quip}</div>}
                     <div className="tiny muted">{formatShortDate(x.date)}</div>
                     {x.perfId && (
                       <div className="crew-cheers">

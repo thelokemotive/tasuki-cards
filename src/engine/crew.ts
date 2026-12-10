@@ -10,6 +10,7 @@ import { addWeeks, daysBetween, isoWeek, weekSunday } from './dates';
 import { displayName } from './display';
 import { trailWeek, type WeekStatus } from './trail';
 import type { RatingKey } from './types';
+import { epicTitle, type FeatAnim } from './feats';
 
 /** Cheers (Strava's kudos): one tap on a result, one per runner per result. */
 export const CHEERS = [
@@ -17,6 +18,7 @@ export const CHEERS = [
   { key: 'clap', emoji: '👏', label: 'Well run' },
   { key: 'goat', emoji: '⛰️', label: 'Mountain goat' },
   { key: 'strong', emoji: '💪', label: 'Strong' },
+  { key: 'congrats', emoji: '🎉', label: 'Congrats! (pops up on their phone)' },
 ] as const;
 export type CheerKind = (typeof CHEERS)[number]['key'];
 
@@ -82,9 +84,12 @@ export interface CrewItem {
   date: ISODate;
   /** The result it is about, when there is one (cheers attach to it). */
   perfId?: string;
-  kind: 'pb' | 'stat' | 'badge' | 'streak';
+  kind: 'pb' | 'stat' | 'badge' | 'streak' | 'feat';
   icon: string;
   text: string;
+  /** Bonkers Feats: the joke under it and the cartoon a congrats plays. */
+  quip?: string;
+  anim?: FeatAnim;
 }
 
 const STAT_ICON: Partial<Record<RatingKey, string>> = { SPD: '⚡', END: '🫀', CLB: '⛰️', DSC: '🪂', NAV: '🧭', ARM: '🛡️', RACE: '🏁' };
@@ -115,6 +120,12 @@ export function crewFeed(derived: Derived, ids: string[], asOf: ISODate, config:
       if (!b.date || !recent(b.date) || b.kind === 'streak') continue;
       out.push({ id: `badge:${id}:${b.key}:${b.count ?? ''}`, athleteId: id, name, date: b.date, perfId: b.perfId, kind: 'badge', icon: b.icon, text: `${first} earned a badge: ${b.label}` });
     }
+    // Bonkers Feats: "Bertie the Fire-Breathing Mountain Eater has climbed Tokyo Tower (333 m) since September."
+    // Congrats attach to the feat's own id (a cheer's perfId).
+    for (const f of d.feats ?? []) {
+      if (!recent(f.date)) continue;
+      out.push({ id: `feat:${f.id}`, athleteId: id, name, date: f.date, perfId: f.id, kind: 'feat', icon: f.icon, text: `${epicTitle(d.athlete)} ${f.text}`, quip: f.quip, anim: f.anim });
+    }
     const s = d.streak;
     const last = s.weeks.filter((w) => w.state === 'counted').at(-1);
     const milestones = config.streak.milestones;
@@ -123,7 +134,7 @@ export function crewFeed(derived: Derived, ids: string[], asOf: ISODate, config:
       if (recent(date)) out.push({ id: `streak:${id}:${last.week}:${s.currentStreak}`, athleteId: id, name, date, kind: 'streak', icon: '🔥', text: `${first} has run ${s.currentStreak} weeks in a row` });
     }
   }
-  const order: Record<CrewItem['kind'], number> = { pb: 0, stat: 1, badge: 2, streak: 3 };
+  const order: Record<CrewItem['kind'], number> = { feat: 0, pb: 1, stat: 2, badge: 3, streak: 4 };
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : order[a.kind] - order[b.kind] || a.name.localeCompare(b.name)));
 }
 

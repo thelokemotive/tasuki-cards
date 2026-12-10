@@ -6,6 +6,7 @@ import { DISPATCH_MAX_BYTES, useAccount, type Dispatch } from '../../cloud/accou
 import { useToast } from '../../components/Toast';
 import { formatShortDate } from '../../../engine/dates';
 import { formatTime } from '../../../engine/format';
+import { decodeMono, FX, playFx, renderFx, type Fx } from './voiceLab';
 
 function useDispatch(): [Dispatch | null, () => void] {
   const account = useAccount();
@@ -39,7 +40,22 @@ export function DispatchPill({ big }: { big?: boolean }) {
   const url = useUrl(d);
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [fun, setFun] = useState(false);
+  const [fxOn, setFxOn] = useState<Fx | null>(null);
+  const stopFx = useRef<() => void>(undefined);
+  useEffect(() => () => stopFx.current?.(), []);
   if (!d || !url) return null;
+  const silly = async (fx: Fx) => {
+    stopFx.current?.();
+    ref.current?.pause();
+    if (fxOn === fx) return setFxOn(null);
+    setFxOn(fx);
+    try {
+      stopFx.current = await playFx(d.audio, fx, () => setFxOn((x) => (x === fx ? null : x)));
+    } catch {
+      setFxOn(null);
+    }
+  };
   return (
     <div className={`dp-pill${big ? ' dp-big' : ''}`}>
       <button
@@ -61,6 +77,21 @@ export function DispatchPill({ big }: { big?: boolean }) {
         </div>
       </div>
       <audio ref={ref} src={url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      {!big && (
+        <button className="btn btn-sm" onClick={() => setFun(!fun)} aria-expanded={fun} data-testid="dp-fun">
+          🤪 Funny voices
+        </button>
+      )}
+      {fun && (
+        <div className="dp-fx" role="group" aria-label="Play the dispatch in a funny voice">
+          {FX.map((f) => (
+            <button key={f.key} className={`btn btn-sm${fxOn === f.key ? ' btn-primary' : ''}`} onClick={() => silly(f.key)}>
+              {fxOn === f.key ? '■ ' : ''}
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -80,6 +111,10 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
   const [secs, setSecs] = useState(0);
   const [draft, setDraft] = useState<Dispatch | null>(null);
   const [title, setTitle] = useState('');
+  // Voice Lab: the clip as recorded (effects always start from it), and the effect applied.
+  const [original, setOriginal] = useState<Dispatch | null>(null);
+  const [fx, setFx] = useState<Fx | null>(null);
+  const [cooking, setCooking] = useState(false);
   const draftUrl = useUrl(draft);
   const started = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,7 +141,7 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
         const blob = new Blob(parts, { type: r.mimeType || mime || 'audio/webm' });
         const sec = Math.max(1, Math.round((Date.now() - started.current) / 1000));
         setRec(null);
-        setDraft({ audio: new Uint8Array(await blob.arrayBuffer()), mime: blob.type.split(';')[0], sec, at: new Date().toISOString() });
+        setClip({ audio: new Uint8Array(await blob.arrayBuffer()), mime: blob.type.split(';')[0], sec, at: new Date().toISOString() });
       };
       started.current = Date.now();
       setSecs(0);
@@ -125,7 +160,28 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
       a.onloadedmetadata = () => res(Number.isFinite(a.duration) ? a.duration : 60);
       a.onerror = () => res(60);
     });
-    setDraft({ audio, mime: f.type || 'audio/mpeg', sec: Math.max(1, Math.round(sec)), at: new Date().toISOString() });
+    setClip({ audio, mime: f.type || 'audio/mpeg', sec: Math.max(1, Math.round(sec)), at: new Date().toISOString() });
+  };
+
+  function setClip(c: Dispatch | null) {
+    setOriginal(c);
+    setDraft(c);
+    setFx(null);
+  }
+  const cook = async (f: Fx | null) => {
+    if (!original) return;
+    if (!f) return setDraft(original), setFx(null);
+    setCooking(true);
+    try {
+      const out = await renderFx(await decodeMono(original.audio), f);
+      setDraft({ audio: out.wav, mime: 'audio/wav', sec: Math.max(1, Math.min(120, Math.round(out.sec))), at: new Date().toISOString() });
+      setFx(f);
+      if (out.trimmed) toast('Trimmed the end so it fits: effects like the troll make a clip longer.', 'ok');
+    } catch (e) {
+      toast(`That effect did not work on this phone: ${e instanceof Error ? e.message : String(e)}`, 'err');
+    } finally {
+      setCooking(false);
+    }
   };
 
   const publish = async () => {
@@ -134,7 +190,7 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
     if (draft.sec > 120) return toast('Keep it under two minutes.', 'err');
     try {
       await account.train!.saveDispatch({ ...draft, ...(title.trim() ? { title: title.trim() } : {}) });
-      setDraft(null);
+      setClip(null);
       reload();
       toast('Published: pupils can play it on the Train page and the gym-wall screen.', 'ok');
     } catch (e) {
@@ -145,7 +201,7 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
   return (
     <div className="dp-rec">
       <p className="small muted" style={{ marginTop: 0 }}>
-        45–60 seconds in your own voice, once a week. Pupils hear it on the Train page; the gym-wall screen plays it. Praise the squad, never single anyone out.
+        Optional. Pupils hear it on the Train page and the gym-wall screen, and can replay it in funny voices. Not a performer? Record five seconds of anything (“Get on the treadmill, you magnificent mountain goats!”), or remix last week’s, and let the Voice Lab do the rest. Praise the squad, never single anyone out.
       </p>
       <ol className="small dp-script">
         {prompt.map((p) => (
@@ -171,13 +227,30 @@ export function DispatchRecorder({ prompt }: { prompt: string[] }) {
         <button className="btn" onClick={() => fileRef.current?.click()} disabled={!!rec}>
           Choose an audio file
         </button>
+        {current && !draft && (
+          <button className="btn" onClick={() => setClip({ ...current, title: undefined })} disabled={!!rec}>
+            🎛 Remix the live one
+          </button>
+        )}
       </div>
       {draft && draftUrl && (
         <div className="dp-draft">
+          <div className="dp-fx" role="group" aria-label="Voice Lab">
+            <span className="small">🧪 Voice Lab:</span>
+            <button className={`btn btn-sm${fx === null ? ' btn-primary' : ''}`} onClick={() => cook(null)} disabled={cooking}>
+              As recorded
+            </button>
+            {FX.map((f) => (
+              <button key={f.key} className={`btn btn-sm${fx === f.key ? ' btn-primary' : ''}`} onClick={() => cook(f.key)} disabled={cooking}>
+                {f.label}
+              </button>
+            ))}
+            {cooking && <span className="small muted">Cooking…</span>}
+          </div>
           <audio controls src={draftUrl} />
           <input className="input" placeholder="Title (optional), e.g. Week 3: into the mountains" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
           <div className="row">
-            <button className="btn" onClick={() => setDraft(null)}>
+            <button className="btn" onClick={() => setClip(null)}>
               Discard
             </button>
             <button className="btn btn-accent" onClick={publish}>

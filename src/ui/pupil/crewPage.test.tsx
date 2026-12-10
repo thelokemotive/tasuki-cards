@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Crew page on a fake cloud with the fictional demo squad: off until switched on, follow, cheer, nudge, mute.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { buildDemoData } from '../../demo/demoData';
 import { emptySnapshot } from '../../store/Store';
 import { ViewOnlyStore } from '../../store/memoryStore';
@@ -107,5 +107,32 @@ describe('Crew page', () => {
     await act(async () => fireEvent.click(container.querySelectorAll<HTMLButtonElement>('.crew-row:not(.crew-me) button[aria-label^="Mute"]')[0]));
     expect(state.prefs).toMatchObject({ follows: [], muted: [openOne.athlete.id] });
     await waitFor(() => expect(screen.getByText('Unmute')).toBeTruthy());
+  });
+
+  it('Bonkers Feats: a silly title, the feat in Crew news, a 🎉 congrats, and a cartoon on the other phone', async () => {
+    const legend = runners.find((d) => d.athlete.id !== me && (d.feats ?? []).some((f) => f.date <= TODAY && f.date >= '2026-11-06'))!;
+    cleanup();
+    expect(legend).toBeTruthy();
+    localStorage.setItem('tasuki.myCard', me);
+    const { cloud, state } = fakeCloud(true, { uid: 'u1', athleteId: me, approved: true });
+    state.prefs = { follows: [legend.athlete.id], muted: [], news: false, nudges: true };
+    // Someone already sent me a congrats: it plays first.
+    state.cheers.push({ id: `${legend.athlete.id}_px`, from: legend.athlete.id, to: me, perfId: 'px', kind: 'congrats', date: TODAY });
+    const { container, unmount } = render(wrap(cloud));
+    await waitFor(() => expect(screen.getByTestId('congrats-popup')).toBeTruthy());
+    expect(screen.getByTestId('congrats-popup').textContent).toMatch(/sent you a congrats!/);
+    expect(container.querySelector('.cg-svg')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('congrats-next'));
+    await waitFor(() => expect(screen.queryByTestId('congrats-popup')).toBeNull());
+    expect(screen.getByTestId('epic-title').textContent).toMatch(/ the [A-Z]/);
+    const item = [...container.querySelectorAll('.crew-item')].find((li) => / the .+ since September\.| the .+ in ONE session/.test(li.textContent ?? ''))!;
+    expect(item.querySelector('.crew-quip')).toBeTruthy();
+    await act(async () => fireEvent.click(item.querySelector<HTMLButtonElement>('button[aria-label^="Congrats"]')!));
+    expect(state.cheers.find((c) => c.from === me)).toMatchObject({ to: legend.athlete.id, kind: 'congrats', perfId: expect.stringContaining('~') });
+    unmount();
+    // Seen once, not shown again.
+    render(wrap(cloud));
+    await waitFor(() => expect(screen.getByText('Your crew')).toBeTruthy());
+    expect(screen.queryByTestId('congrats-popup')).toBeNull();
   });
 });

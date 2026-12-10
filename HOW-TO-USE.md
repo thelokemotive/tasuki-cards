@@ -97,7 +97,9 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 - **Runs from a watch:** Train → **Log a run** → **From a watch or phone**: GPX, TCX, FIT or a zip (Garmin, Coros, Suunto, Polar, Strava, and Apple Watch via an export app or the Health app's export.zip). Only the date, minutes, km and climb are sent, never the route.
 - **Treadmill hills:** pupils type the console's **Calories** with distance and time, and the app works out the whole climb. Calibrate once: Settings → White Season → **Treadmill: climb from calories** (1 km flat on Quick Start, note the calories).
 - **Gym wall:** Gym desk → **🖥 Gym wall screen** on the gym tablet or TV: squad km and story chapter, interval timer (Space), calf-raise tempo bar, your dispatch. No names.
-- **Monday Trail Dispatch:** Home → record 45–60 s for the squad (a script is suggested). Pupils play it with one tap.
+- **Monday Trail Dispatch (optional):** Home → open the section, record five seconds (or remix the live one) and pick a Voice Lab effect (chipmunk, troll, robot, echo, jelly, backwards, remix, full bonkers). Pupils play it with one tap, and can replay it in funny voices.
+- **Bonkers Feats and 🎉 congrats (Crew):** every runner has an epic title; passing a rung (Tokyo Tower, Mount Fuji, Everest, a marathon…) shows in their crew's news with a joke, and a 🎉 congrats pops up on their phone as a cartoon. Thursday/Saturday crew notifications carry the newest feat.
+- **Silly voices:** in a guided session choose 🗣 Voice, then troll, chipmunk, robo-coach or sports announcer.
 - **Asking about a log:** choose one of the preset questions; pupils answer from a preset list (no free-text messages either way).
 - **Wording:** Settings → White Season → framing. **Readiness** (default) talks about getting ready for spring; **Loss** brings back the frost wording.
 

@@ -97,7 +97,7 @@ describe('the crew board and weeks together', () => {
 
 describe('cheers and nudges are presets', () => {
   it('fixed lists with no free text; ids give one cheer per result and one nudge per pair per week', () => {
-    expect(CHEERS.map((x) => x.key)).toEqual(['fire', 'clap', 'goat', 'strong']);
+    expect(CHEERS.map((x) => x.key)).toEqual(['fire', 'clap', 'goat', 'strong', 'congrats']);
     expect(NUDGES.length).toBe(3);
     expect(isCheerKind('fire') && !isCheerKind('you are slow')).toBe(true);
     expect(isNudgeKind('one-run') && !isNudgeKind('hi')).toBe(true);
