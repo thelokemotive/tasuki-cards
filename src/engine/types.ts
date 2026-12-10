@@ -38,7 +38,41 @@ export interface PerfScore {
   placeScore?: { place: number; fieldSize: number };
   /** Why the performance does not count, e.g. 'unverified', 'not a clean run', 'set this course's benchmark in Settings'. */
   unscoredReason?: string;
+  /**
+   * END and CLB scores when they differ from `score` (Dec 2026): a long effort earns END's durability credit, a
+   * hill run is scored for CLB with the vertical credit, or on its GPX climbs alone. RACE and SPD always use `score`.
+   */
+  byStat?: Partial<Record<'END' | 'CLB', StatScore>>;
   configVersion: number;
+}
+
+/** One stat's own score for a performance (see PerfScore.byStat). */
+export interface StatScore {
+  /** 40–99 before freshness. */
+  score: number;
+  /** After freshness; undefined once expired. */
+  fresh?: number;
+  /** The working, for "Why?". */
+  working: StatScoreWorking;
+}
+
+export interface StatScoreWorking {
+  /** The age grade the credits start from (the whole run, or the climbs alone). */
+  ageGrade: number;
+  /** Durability credit for the whole effort (1 = none): durabilityTypical × durabilityBonus, capped. */
+  durability: number;
+  /** How much more a typical club runner slows than the standard over this effort (1 = none). */
+  durabilityTypical?: number;
+  /** The distance bonus (1 = none). */
+  durabilityBonus?: number;
+  /** Vertical credit for the metres climbed (1 = none; CLB only). */
+  vertical: number;
+  /** The metres the vertical credit was worked out on. */
+  climbM?: number;
+  /** CLB from the GPX climbs alone: their horizontal km, metres, time, effort and standard. */
+  split?: { horizKm: number; gainM: number; sec: number; effortKm: number; standardSec: number };
+  /** ageGrade × durability × vertical. */
+  creditedAgeGrade: number;
 }
 
 export interface StatBasis {

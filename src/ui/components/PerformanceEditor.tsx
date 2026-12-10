@@ -6,7 +6,7 @@ import { Field, Modal } from './common';
 import { useToast } from './Toast';
 import { useData } from '../data/DataContext';
 import { correctPerformance, deletePerformance, restorePerformance, type PerformancePatch } from '../../engine/corrections';
-import { formatTime } from '../../engine/format';
+import { formatKm, formatTime } from '../../engine/format';
 import { parseTime } from '../../engine/time';
 import { formatLongDate, isISODate } from '../../engine/dates';
 
@@ -49,7 +49,7 @@ export function PerformanceEditor({ perf, onClose }: { perf: Performance; onClos
 
   const patch = (): PerformancePatch => {
     const out: PerformancePatch = {};
-    const keys: (keyof PerformancePatch)[] = ['date', 'kind', 'eventId', 'courseId', 'distanceKm', 'climbM', 'place', 'fieldSize', 'legNumber', 'teamName', 'racedEarlierSameDay', 'bleepLaps', 'navErrors', 'navVariant', 'routeKmEff', 'arm', 'cleanRun', 'verified', 'category'];
+    const keys: (keyof PerformancePatch)[] = ['date', 'kind', 'eventId', 'courseId', 'distanceKm', 'climbM', 'place', 'fieldSize', 'legNumber', 'teamName', 'racedEarlierSameDay', 'bleepLaps', 'navErrors', 'navVariant', 'routeKmEff', 'arm', 'cleanRun', 'verified', 'category', 'gpx'];
     for (const k of keys) (out as Record<string, unknown>)[k] = p[k];
     out.timeSec = tp && tp.ok ? tp.sec : time.trim() ? perf.timeSec : undefined;
     return out;
@@ -161,6 +161,14 @@ export function PerformanceEditor({ perf, onClose }: { perf: Performance; onClos
                 <input className="input" type="number" value={p.climbM ?? ''} onChange={(e) => set('climbM', numOrUndef(e.target.value))} />
               </Field>
             </>
+          )}
+          {perf.gpx && (
+            <Field label="GPX summary" hint={p.gpx ? 'CLB may be scored on its timed climbs. Remove it if the file was the wrong run.' : 'Removed when you save.'}>
+              <label className="check">
+                <input type="checkbox" checked={!!p.gpx} onChange={(e) => set('gpx', e.target.checked ? perf.gpx : undefined)} /> {formatKm(perf.gpx.distanceKm)} · +{Math.round(perf.gpx.climbM)} m
+                {perf.gpx.climbing ? ` · climbs ${Math.round(perf.gpx.climbing.gainM)} m${perf.gpx.climbing.sec != null ? ` in ${formatTime(perf.gpx.climbing.sec)}` : ''}` : ''}
+              </label>
+            </Field>
           )}
           {(kind === 'race' || kind === 'parkrun') && (
             <>

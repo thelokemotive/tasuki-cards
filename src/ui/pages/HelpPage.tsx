@@ -74,6 +74,17 @@ export function HelpPage() {
         </ul>
       </Panel>
 
+      <Panel title="GPX files and Crew">
+        <ul>
+          <li>
+            <strong>GPX:</strong> <Link to="/entry">Quick Entry</Link> → a race, relay leg, parkrun, long run or climb → <strong>Load a GPX file</strong>. Date, distance, climb and time fill in. Only those numbers are kept: no map, no start point, no file name.
+          </li>
+          <li>
+            <strong>Crew</strong> (website, off until the head coach switches it on in the account menu): pupils follow runners, cheer results with four preset emojis and nudge a runner whose week is still open with three preset lines. No typed messages anywhere. Confirm each pupil&apos;s card on <Link to="/">Home</Link> before they can cheer or nudge; every cheer and nudge is listed there with Delete.
+          </li>
+        </ul>
+      </Panel>
+
       <Panel title="Tasuki line format">
         <Markdown source={lineFormat} />
       </Panel>
@@ -99,11 +110,23 @@ export function HelpPage() {
         <ul>
           <li><strong>RACE</strong> (headline banner): best three scores from races and relay legs at official events, weighted 50/30/20. parkruns and time trials do not count here (they feed SPD and END). Not part of OVR. ★ = race caps.</li>
           <li><strong>SPD</strong>: the best of the Campus Circuit{c.spd.allowRaces && <> and any race, relay leg or parkrun of up to {c.spd.raceMaxKmEff} km effort</>}.</li>
-          <li><strong>END</strong>: the better of the bleep test rating and the best race or long run of {c.end.longRunMinKmEff} km or more. The card says which.</li>
-          <li><strong>CLB</strong>: climb courses{c.clb.allowRaces && <>, and any race or long run with at least {c.clb.raceMinClimbM} m of climb and {c.clb.raceMinClimbPerKm} m per km (a hill race), scored on its effective distance</>}.</li>
+          <li>
+            <strong>END</strong>: the better of the bleep test rating and the best race or long run of {c.end.longRunMinKmEff} km or more. The card says which.
+            {c.end.durability.enabled && (
+              <>
+                {' '}A run longer than {c.end.durability.pivotKm} km earns a durability credit: a runner who slows like a typical club runner keeps their level as races get longer, and the longer the race, the bigger the bonus on top (a half marathon ×1.03, a marathon ×1.07, 50 km with 2,500 m ×1.12).
+              </>
+            )}
+          </li>
+          <li>
+            <strong>CLB</strong>: climb courses{c.clb.allowRaces && <>, and any race or long run with at least {c.clb.raceMinClimbM} m of climb and {c.clb.raceMinClimbPerKm} m per km (a hill race), scored on its effective distance</>}
+            {c.clb.bigClimb.enabled && <>, or at least {c.clb.bigClimb.minClimbM} m at {c.clb.bigClimb.minPerKm} m per km (a big mountain race)</>}.
+            {c.clb.vertical.enabled && <> The more metres climbed, the bigger the credit (up to ×{c.clb.vertical.maxCredit}).</>}
+            {c.clb.split.enabled && <> With a GPX recording, CLB scores the climbs themselves.</>}
+          </li>
           <li><strong>DSC</strong>: descent courses, scored against the course benchmark. A descent that is not a clean run is kept but never scored.</li>
           <li><strong>NAV</strong>{c.nav.provisional && ' (provisional)'}: navigation time against a prediction from the runner&apos;s own best Circuit pace (or, with no Circuit, a race: a short one directly, any other scaled to the route by Riegel&apos;s formula), with {c.nav.penaltySecPerError} s per control error.</li>
-          <li><strong>ARM</strong>{c.arm.provisional && ' (provisional)'}: {c.arm.plate3 === 'control' ? 'the Lunge (ankle), the Wall (calf) and the Throne (control)' : 'ankle, calf and balance tests'}, levels 0–5 each on the weaker leg, using the best level in the last {c.arm.windowMonths} months, so ARM never falls on a bad retest. <Link to="/armour">What ARM is and why it matters</Link>.</li>
+          <li><strong>ARM</strong>{c.arm.provisional && ' (provisional)'}: {c.arm.plate3 === 'control' ? 'the Lunge (ankle), the Wall (calf) and the Throne (control)' : 'ankle, calf and balance tests'}, levels 0–5 each on the weaker leg, using the best level in the last {c.arm.windowMonths} months, so ARM never falls on a bad retest.{c.arm.scale === 'kilian' && <> Only level 5 on every plate gives 99 (Kilian Jornet armour): all level 3 is 59, all level 4 is 77, calf and control count double and the weakest plate counts again.</>} <Link to="/armour">What ARM is and why it matters</Link>.</li>
           <li>
             <strong>OVR</strong>:{' '}
             {c.ovr.evidence.enabled ? (

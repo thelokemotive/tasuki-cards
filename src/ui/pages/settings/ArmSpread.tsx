@@ -1,7 +1,10 @@
 // ARM spread (Season 0 threshold review): for each plate, how many pupils sit at each level and below L1.
 // Shown under Settings → Scoring → ARM; with unsaved threshold changes it also shows the spread they would give.
+import { useMemo } from 'react';
 import type { Derived } from '../../../engine/derive';
 import { ARM_DOMAINS, armSpread, armSpreadSkewed, type ArmDomain, type ArmPlateSpread } from '../../../engine/arm';
+import { kilianRules, preKilianRules } from '../../../engine/config';
+import { armScoreSpread, pupilArmScores, type ArmScoreSpread } from '../../../engine/armReview';
 import { Panel } from '../../components/common';
 import { Link } from '../../router';
 
@@ -60,7 +63,61 @@ function SpreadTable({ spread, label, plate3 }: { spread: Record<ArmDomain, ArmP
   );
 }
 
+/** ARM scores in bands, one column per set of rules: does anyone top out? */
+function ScoreTable({ cols }: { cols: { label: string; spread: ArmScoreSpread }[] }) {
+  const rows = cols[0]?.spread.bands ?? [];
+  return (
+    <div className="table-wrap">
+      <div className="small" style={{ fontWeight: 600, margin: '10px 0 6px' }}>
+        ARM scores (pupils with ARM unlocked)
+      </div>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>ARM</th>
+            {cols.map((c) => (
+              <th key={c.label} className="num">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((b, i) => (
+            <tr key={b.label}>
+              <td>{b.label}</td>
+              {cols.map((c) => (
+                <td key={c.label} className="num">
+                  {c.spread.bands[i].count}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <td className="small muted">Median · top · 80+</td>
+            {cols.map((c) => (
+              <td key={c.label} className="num small">
+                {c.spread.median != null ? Math.round(c.spread.median) : '—'} · {c.spread.top ?? '—'} · {c.spread.over80}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function ArmSpreadPanel({ now, after }: { now: Derived; after?: Derived }) {
+  const kilian = now.config.arm.scale === 'kilian';
+  const scores = useMemo(() => {
+    const other = kilian ? preKilianRules(now.config) : kilianRules(now.config);
+    const cols = [
+      { label: kilian ? 'Now (Kilian scale)' : 'Now (linear)', spread: armScoreSpread(pupilArmScores(now, now.config)) },
+      { label: kilian ? 'On the 19 Nov rules' : 'On the Kilian scale', spread: armScoreSpread(pupilArmScores(now, other)) },
+    ];
+    if (after) cols.push({ label: 'With the changes above', spread: armScoreSpread(pupilArmScores(after, after.config)) });
+    return cols;
+  }, [now, after, kilian]);
   return (
     <Panel title="ARM spread · Season 0 review">
       <p className="small muted">
@@ -69,6 +126,11 @@ export function ArmSpreadPanel({ now, after }: { now: Derived; after?: Derived }
       </p>
       <SpreadTable spread={pupilArmSpread(now)} label={after ? 'Now' : undefined} plate3={now.config.arm.plate3} />
       {after && <SpreadTable spread={pupilArmSpread(after)} label="With the changes above (not applied yet)" plate3={after.config.arm.plate3} />}
+      <ScoreTable cols={scores} />
+      <p className="tiny muted">
+        ARM 99 is the best armour in trail running (Kilian Jornet): level 5 on every plate. On the Kilian scale all level 3 is 59 and all level 4 is 77, so a strong pupil sits in the 60s and 70s
+        with room to grow. On the 19 Nov rules the same pupil was in the 70s and 80s.
+      </p>
       <p className="tiny muted">
         Raw values, hop distances and Throne against height: <Link to="/armoury">Armoury → Spread</Link>.
       </p>

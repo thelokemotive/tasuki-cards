@@ -9,7 +9,7 @@ import { ARM_DOMAINS, armTestDetail, hasThrone, nextLevelTarget, plateLine, plat
 import { formatLongDate, formatShortDate, isISODate, monthsBetween } from './dates';
 import { formatKm, formatTime } from './format';
 import { byDate, counts, isOfficialRace, raceCaps, resolveContext, type Lookup, type PerfContext } from './perf';
-import { armScoreClamped, perfFeeds, roundScore, scorePerformance, UNSCORED } from './scoring';
+import { armScoreClamped, freshFor, perfFeeds, roundScore, scoreFor, scorePerformance, UNSCORED } from './scoring';
 
 export interface StatsInput {
   athlete: Athlete;
@@ -41,16 +41,18 @@ interface Lock {
 const KIND_LABEL: Record<string, string> = { race: 'Race', relay_leg: 'Relay leg', parkrun: 'parkrun', long_run: 'Long run', treadmill: 'Treadmill' };
 const DEFAULT_PLACE: Record<StatKey, string> = { SPD: 'the Circuit', END: 'run', CLB: 'climb', DSC: 'descent', NAV: 'nav course', ARM: 'ARM test' };
 
-/** Best first: highest FreshScore, then highest unpenalised score, then most recent. */
-function byFreshDesc(a: Entry, b: Entry): number {
-  const d = (b.ps.fresh ?? -1) - (a.ps.fresh ?? -1) || (b.ps.score ?? -1) - (a.ps.score ?? -1);
-  if (d !== 0) return d;
-  return -byDate(a.perf, b.perf);
+/** Best first for a stat: highest FreshScore, then highest unpenalised score, then most recent. */
+function byFreshDesc(key: RatingKey): (a: Entry, b: Entry) => number {
+  return (a, b) => {
+    const d = (freshFor(b.ps, key) ?? -1) - (freshFor(a.ps, key) ?? -1) || (scoreFor(b.ps, key) ?? -1) - (scoreFor(a.ps, key) ?? -1);
+    if (d !== 0) return d;
+    return -byDate(a.perf, b.perf);
+  };
 }
 
-/** Best first by unpenalised score (for the Growth Shield peak), then most recent. */
-function byScoreDesc(a: Entry, b: Entry): number {
-  return (b.ps.score ?? -1) - (a.ps.score ?? -1) || -byDate(a.perf, b.perf);
+/** Best first by unpenalised score for a stat (for the Growth Shield peak), then most recent. */
+function byScoreDesc(key: RatingKey): (a: Entry, b: Entry) => number {
+  return (a, b) => (scoreFor(b.ps, key) ?? -1) - (scoreFor(a.ps, key) ?? -1) || -byDate(a.perf, b.perf);
 }
 
 /** 'ankle', 'ankle and calf', 'ankle, calf and balance' */
@@ -150,8 +152,8 @@ function basisLabel(e: Entry, key: StatKey): string {
  */
 function withShield(key: StatKey, current: number, basis: StatBasis, provisional: boolean, entries: Entry[], input: StatsInput): StatValue {
   const { config } = input;
-  const peakEntry = entries.filter((e) => e.ps.feeds.includes(key) && e.ps.score != null && e.ps.monthsOld < config.growthShield.windowMonths).sort(byScoreDesc)[0];
-  const peak12m = peakEntry?.ps.score;
+  const peakEntry = entries.filter((e) => e.ps.feeds.includes(key) && scoreFor(e.ps, key) != null && e.ps.monthsOld < config.growthShield.windowMonths).sort(byScoreDesc(key))[0];
+  const peak12m = peakEntry ? scoreFor(peakEntry.ps, key) : undefined;
   const out: StatValue = { key, locked: false, value: current, current, peak12m, shielded: false, provisional, basis, configVersion: config.version };
   if (!config.growthShield.enabled || !input.streakActiveOrFrozen || !peakEntry || peak12m == null) return out;
   const floor = peak12m - config.growthShield.margin;
@@ -168,10 +170,11 @@ function withShield(key: StatKey, current: number, basis: StatBasis, provisional
 
 /** SPD, CLB, DSC and NAV: best FreshScore among the stat's current results. */
 function bestFreshStat(key: StatKey, entries: Entry[], input: StatsInput): StatValue {
-  const best = entries.filter((e) => e.ps.feeds.includes(key) && e.ps.fresh != null).sort(byFreshDesc)[0];
-  if (!best || best.ps.fresh == null) return lockedStat(key, lockFor(key, entries, input.config, input.asOf), input.config);
+  const best = entries.filter((e) => e.ps.feeds.includes(key) && freshFor(e.ps, key) != null).sort(byFreshDesc(key))[0];
+  const fresh = best ? freshFor(best.ps, key) : undefined;
+  if (!best || fresh == null) return lockedStat(key, lockFor(key, entries, input.config, input.asOf), input.config);
   const basis: StatBasis = { perfIds: [best.perf.id], date: best.perf.date, label: basisLabel(best, key) };
-  return withShield(key, best.ps.fresh, basis, best.ps.provisional, entries, input);
+  return withShield(key, fresh, basis, best.ps.provisional, entries, input);
 }
 
 /**
@@ -272,13 +275,14 @@ function armStat(levels: ArmLevels, byDomain: Partial<Record<ArmDomain, Entry>>,
 /** END = max(bleepRating, longRunRating); the basis says which pathway set it. */
 function endStat(entries: Entry[], input: StatsInput): StatValue {
   // Both pathways are END feeds; the best FreshScore of either wins (a tie goes to the bleep test).
-  const pool = entries.filter((e) => e.ps.feeds.includes('END') && e.ps.fresh != null);
-  const bleep = pool.filter((e) => e.perf.kind === 'bleep').sort(byFreshDesc)[0];
-  const long = pool.filter((e) => e.perf.kind !== 'bleep').sort(byFreshDesc)[0];
-  const best = bleep && long ? ((long.ps.fresh ?? 0) > (bleep.ps.fresh ?? 0) ? long : bleep) : (bleep ?? long);
-  if (!best || best.ps.fresh == null) return lockedStat('END', lockFor('END', entries, input.config, input.asOf), input.config);
+  const pool = entries.filter((e) => e.ps.feeds.includes('END') && freshFor(e.ps, 'END') != null);
+  const bleep = pool.filter((e) => e.perf.kind === 'bleep').sort(byFreshDesc('END'))[0];
+  const long = pool.filter((e) => e.perf.kind !== 'bleep').sort(byFreshDesc('END'))[0];
+  const best = bleep && long ? ((freshFor(long.ps, 'END') ?? 0) > (freshFor(bleep.ps, 'END') ?? 0) ? long : bleep) : (bleep ?? long);
+  const fresh = best ? freshFor(best.ps, 'END') : undefined;
+  if (!best || fresh == null) return lockedStat('END', lockFor('END', entries, input.config, input.asOf), input.config);
   const basis: StatBasis = { perfIds: [best.perf.id], date: best.perf.date, label: basisLabel(best, 'END') };
-  return withShield('END', best.ps.fresh, basis, best.ps.provisional, entries, input);
+  return withShield('END', fresh, basis, best.ps.provisional, entries, input);
 }
 
 /** 'Hachimantai XC 4 km · 16:15' */
@@ -297,7 +301,7 @@ function raceStat(entries: Entry[], own: Performance[], input: StatsInput): Race
   const { config, asOf } = input;
   // Caps are lifetime, but only for results with a real date on or before the as-of date.
   const caps = raceCaps(own.filter((p) => isISODate(p.date) && p.date <= asOf), input.lookup);
-  const pool = entries.filter((e) => e.ps.feeds.includes('RACE') && e.ps.fresh != null).sort(byFreshDesc);
+  const pool = entries.filter((e) => e.ps.feeds.includes('RACE') && e.ps.fresh != null).sort(byFreshDesc('RACE'));
   const top = pool.slice(0, 3);
   if (top.length === 0) return { ...lockedStat('RACE', lockFor('RACE', entries, config, asOf), config), caps };
   const weights = top.length === 3 ? config.race.weights3 : top.length === 2 ? config.race.weights2 : [1];
@@ -404,7 +408,7 @@ export function statEvidence(key: StatKey, entries: Entry[], config: Config): St
   for (const e of entries) {
     if (!e.ps.feeds.includes(key) || e.ps.expired) continue;
     // ARM: any test that gave a domain a level is evidence; the others need a current score.
-    if (key === 'ARM' ? e.ps.monthsOld >= config.arm.windowMonths : e.ps.fresh == null) continue;
+    if (key === 'ARM' ? e.ps.monthsOld >= config.arm.windowMonths : freshFor(e.ps, key) == null) continue;
     let w = 1;
     if (e.ps.placeScore) w *= ev.placeOnlyWeight;
     if (!isOfficialRace(e.ctx.event)) w *= ev.unofficialWeight;

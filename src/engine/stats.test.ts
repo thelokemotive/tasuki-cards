@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Athlete, Course, Performance, TasukiEvent } from '../types';
-import { preArmS0Rules, DEFAULT_CONFIG, cloneConfig, preEvidenceRules, type Config } from './config';
+import { preArmS0Rules, DEFAULT_CONFIG, cloneConfig, preEvidenceRules, preProgressiveRules, type Config } from './config';
 import { makeLookup } from './perf';
 import type { OvrValue, RaceStat } from './types';
 import { STAT_KEYS } from './types';
@@ -8,7 +8,7 @@ import { computeAthleteRatings, navReferencePace, tierFor } from './stats';
 
 // The spec's worked examples use the original rules; the November 2026 rules are tested in evidence.test.ts.
 // The worked ARM examples use the rules before Season 0 (stork balance plate, calf 10–30); arm.test.ts covers Season 0.
-const cfg = preArmS0Rules(preEvidenceRules(DEFAULT_CONFIG));
+const cfg = preProgressiveRules(preArmS0Rules(preEvidenceRules(DEFAULT_CONFIG)));
 const AS_OF = '2026-10-22';
 
 function athlete(over: Partial<Athlete> = {}): Athlete {

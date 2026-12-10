@@ -2,6 +2,7 @@
 // Settings edits create a new version; every derived rating records the version it used.
 import type { Sex, YearGroup } from '../types';
 import { DEFAULT_PREDICT as DEFAULT_PREDICT_VALUES } from './predict';
+import { GPX_DEFAULTS } from './gpx';
 
 /** Percentile points for the bleep (20 m shuttle run) table columns. */
 export const BLEEP_PERCENTILES = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95] as const;
@@ -191,6 +192,23 @@ export interface Config {
     raceMinClimbM: number;
     /** …and at least this much climb per km of distance (m/km) to feed CLB. */
     raceMinClimbPerKm: number;
+    /**
+     * Big mountain races are rarely 50 m/km (a 50 km race with 2,000 m is 40 m/km). A run with at least
+     * minClimbM of climb and minPerKm per km also feeds CLB. Off in config versions from before Dec 2026.
+     */
+    bigClimb: { enabled: boolean; minClimbM: number; minPerKm: number };
+    /**
+     * The bigger the climb, the bigger the credit: CLB age grade × exp(kappa × ln(climb ÷ pivotM)²) above pivotM,
+     * at most maxCredit. withDurability: a whole race (or a climb inside one) also gets END's durability credit
+     * for its total effort, so a long hill race is not marked down for being long. Off in versions before Dec 2026.
+     */
+    vertical: { enabled: boolean; pivotM: number; kappa: number; maxCredit: number; withDurability: boolean };
+    /**
+     * A run from a GPX file with sustained climbs (at least minGainM in total) is scored for CLB on the climbs
+     * alone: their time against the standard for their effort, horizontal km + metres climbed × kmPer100m ÷ 100
+     * (Scarf 2007: 1 m of climb ≈ 8 m of flat for fell runners; a climb on its own has no descent to pay for).
+     */
+    split: { enabled: boolean; kmPer100m: number; minGainM: number };
   };
 
   end: {
@@ -209,6 +227,15 @@ export interface Config {
     bleepTopMultiplier: number;
     bleepTopScore: number;
     bleepProvisional: boolean;
+    /**
+     * Durability credit for long efforts (Dec 2026); see src/engine/endurance.ts. The standards follow the best
+     * runners in the world, who slow very little as races get longer; a typical club runner slows at about Riegel
+     * typicalExponent (1.15, Vickers & Vertosick 2016). Above pivotKm, END's age grade is multiplied by
+     * (D ÷ pivotKm)^typicalExponent ÷ (Std(D) ÷ Std(pivotKm)) (never below 1) × exp(kappa × ln(D ÷ pivotKm)²),
+     * at most maxCredit: a typical runner keeps their level as races get longer, plus a bonus that grows the
+     * further they go. Off in config versions from before Dec 2026 (END was the plain age grade).
+     */
+    durability: { enabled: boolean; pivotKm: number; typicalExponent: number; kappa: number; maxCredit: number };
   };
 
   nav: {
@@ -268,6 +295,14 @@ export interface Config {
     };
     windowMonths: number;
     provisional: boolean;
+    /**
+     * How plate levels become ARM. 'linear' (before Dec 2026): 40 + (sum − 3) × 59 ÷ 12, so all L3 = 70.
+     * 'kilian' (Dec 2026): the plates are averaged with `weights` (ankle, calf, control) and the weakest plate
+     * counted `weakestWeight` more times, then put on a curve, ARM = 40 + 59 × ((E − 1) ÷ 4)^curve, so all L3 ≈ 60,
+     * all L4 ≈ 77 and only all L5 (an elite mountain runner) reaches 99.
+     */
+    scale: 'linear' | 'kilian';
+    kilian: { weights: [number, number, number]; weakestWeight: number; curve: number };
   };
 
   ovr: {
@@ -479,6 +514,9 @@ export interface Config {
   backup: {
     reminderDays: number;
   };
+
+  /** Reading GPX files (src/engine/gpx.ts): smoothing and what counts as a climb. Only the summary is kept. */
+  gpx: import('./gpx').GpxOptions;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -521,7 +559,14 @@ export const DEFAULT_CONFIG: Config = {
   // 3.5, not 3.0: the coach's own example (a 3 km race with 40 m of climb = 3.4 km effort) counts for SPD.
   spd: { allowRaces: true, raceMaxKmEff: 3.5 },
 
-  clb: { allowRaces: true, raceMinClimbM: 150, raceMinClimbPerKm: 50 },
+  clb: {
+    allowRaces: true,
+    raceMinClimbM: 150,
+    raceMinClimbPerKm: 50,
+    bigClimb: { enabled: true, minClimbM: 500, minPerKm: 20 },
+    vertical: { enabled: true, pivotM: 150, kappa: 0.005, maxCredit: 1.15, withDurability: true },
+    split: { enabled: true, kmPer100m: 0.8, minGainM: 150 },
+  },
 
   end: {
     allowLongRuns: true,
@@ -558,6 +603,7 @@ export const DEFAULT_CONFIG: Config = {
     bleepTopMultiplier: 1.2,
     bleepTopScore: 99,
     bleepProvisional: false,
+    durability: { enabled: true, pivotKm: 5, typicalExponent: 1.15, kappa: 0.015, maxCredit: 1.5 },
   },
 
   nav: { allowance: 1.15, penaltySecPerError: 120, maxErrors: 3, refRaceMaxKmEff: 5, effAtMin: 0.5, riegelExponent: 1.06, provisional: false },
@@ -566,16 +612,19 @@ export const DEFAULT_CONFIG: Config = {
   arm: {
     ankleCm: [5, 8, 10, 12, 14],
     // Rescaled after the first two groups (19 Nov 2026): pupils' counts ran from 11 to 200, so 35 for L5 meant nothing.
-    calfReps: [15, 25, 35, 50, 70],
+    // Raised again with the Kilian scale (Dec 2026): L5 is an elite mountain runner's calf, not a good pupil's.
+    calfReps: [20, 35, 50, 75, 100],
     plate3: 'control',
     storkSec: [5, 10, 20, 30],
     hopGateCm: 120,
-    calfRepCap: 100,
+    calfRepCap: 150,
     throneSeatsCm: [61, 51, 42, 30.5, 19.5],
     protocol: 'ARM-S0-v2',
     interim: { enabled: true, level: 2, hopCm: 120, steps: [160, 180], months: 6 },
     windowMonths: 12,
     provisional: false,
+    scale: 'kilian',
+    kilian: { weights: [1, 2, 2], weakestWeight: 1, curve: 1.6 },
   },
 
   ovr: {
@@ -640,8 +689,9 @@ export const DEFAULT_CONFIG: Config = {
   avatarUnlocks: {
     navCompass: 70,
     navCompassFloat: 85,
-    armGuards: 70,
-    armGlow: 85,
+    // Kilian scale (Dec 2026): all plates at level 3 (was 70 on the linear scale) and all at level 4 (was 85).
+    armGuards: 59,
+    armGlow: 77,
     spdLines: 70,
     spdLightning: 85,
     clbWings: 75,
@@ -665,6 +715,8 @@ export const DEFAULT_CONFIG: Config = {
   predict: DEFAULT_PREDICT_VALUES,
 
   backup: { reminderDays: 7 },
+
+  gpx: { ...GPX_DEFAULTS },
 };
 
 /** The current config is the highest version in the list (falls back to defaults). */
@@ -724,6 +776,15 @@ export function evidenceMigration(configs: Config[] | undefined, createdAt: stri
  * (withDefaults would otherwise fill the new keys with today's defaults.)
  */
 function legacyRules(stored: Partial<Config>): Partial<Config> {
+  // Versions from before the progressive END and CLB rules (Dec 2026) are read with them off.
+  // (A version with no clb or end block at all is older still: the same.)
+  if ((stored.end as Partial<Config['end']> | undefined)?.durability === undefined) stored = { ...stored, end: { ...DEFAULT_CONFIG.end, ...(stored.end as Config['end']), durability: { ...DEFAULT_CONFIG.end.durability, enabled: false } } };
+  if ((stored.clb as Partial<Config['clb']> | undefined)?.vertical === undefined) {
+    const d = DEFAULT_CONFIG.clb;
+    stored = { ...stored, clb: { ...d, ...(stored.clb as Config['clb']), bigClimb: { ...d.bigClimb, enabled: false }, vertical: { ...d.vertical, enabled: false }, split: { ...d.split, enabled: false } } };
+  }
+  // Versions from before the Kilian scale (Dec 2026) turn ARM levels into a score the linear way.
+  if (stored.arm && (stored.arm as Partial<Config['arm']>).scale === undefined) stored = { ...stored, arm: { ...(stored.arm as Config['arm']), scale: 'linear', kilian: { ...DEFAULT_CONFIG.arm.kilian } } };
   // Versions from before White Season (Dec 2026) are read with it off, so their ratings reproduce.
   if (stored.winter && (stored.winter as Partial<Config['winter']>).season === undefined) stored = { ...stored, winter: { ...DEFAULT_CONFIG.winter, ...stored.winter, whiteEnabled: false } };
   // Versions from before the race rule in the 5K prediction (18 Nov 2026) are read with it off.
@@ -784,6 +845,9 @@ export function raceAnchorMigration(configs: Config[] | undefined, createdAt: st
   return { ...nextConfigVersion(cur, draft, createdAt, RACE_ANCHOR_NOTE), migration: RACE_ANCHOR_MIGRATION };
 }
 
+/** The calf scale of 19 Nov 2026 (after the first two Season 0 groups), before the Kilian scale. */
+export const ARM_CALF_NOV: { reps: Config['arm']['calfReps']; cap: number } = { reps: [15, 25, 35, 50, 70], cap: 100 };
+
 /** Marks the version that brought in ARM Season 0 (the Throne, calf levels one step harder). */
 export const ARM_S0_MIGRATION = 'arm-s0-2026-11';
 export const ARM_S0_NOTE = 'ARM Season 0: the Throne (CONTROL) replaces the Stork; calf levels 15 · 25 · 35 · 50 · 70 reps, counted up to 100';
@@ -800,7 +864,8 @@ export function armS0Migration(configs: Config[] | undefined, createdAt: string)
   if (cur.arm.plate3 === 'control') return undefined;
   const draft = cloneConfig(cur);
   const d = DEFAULT_CONFIG.arm;
-  draft.arm = { ...draft.arm, calfReps: [...d.calfReps], plate3: 'control', calfRepCap: d.calfRepCap, throneSeatsCm: [...d.throneSeatsCm], protocol: d.protocol, interim: { ...d.interim } };
+  // The calf scale of the day; armKilianMigration then moves it on with the rest of the Kilian rules.
+  draft.arm = { ...draft.arm, calfReps: [...ARM_CALF_NOV.reps], plate3: 'control', calfRepCap: ARM_CALF_NOV.cap, throneSeatsCm: [...d.throneSeatsCm], protocol: d.protocol, interim: { ...d.interim } };
   return { ...nextConfigVersion(cur, draft, createdAt, ARM_S0_NOTE), migration: ARM_S0_MIGRATION };
 }
 
@@ -819,8 +884,8 @@ export function armCalfMigration(configs: Config[] | undefined, createdAt: strin
   if (cur.arm.plate3 !== 'control') return undefined;
   if (JSON.stringify(cur.arm.calfReps) !== JSON.stringify([15, 20, 25, 30, 35]) || cur.arm.calfRepCap !== 40) return undefined;
   const draft = cloneConfig(cur);
-  draft.arm.calfReps = [...DEFAULT_CONFIG.arm.calfReps];
-  draft.arm.calfRepCap = DEFAULT_CONFIG.arm.calfRepCap;
+  draft.arm.calfReps = [...ARM_CALF_NOV.reps];
+  draft.arm.calfRepCap = ARM_CALF_NOV.cap;
   return { ...nextConfigVersion(cur, draft, createdAt, ARM_CALF_NOTE), migration: ARM_CALF_MIGRATION };
 }
 
@@ -855,6 +920,65 @@ export function whiteMigration(configs: Config[] | undefined, createdAt: string)
   return { ...nextConfigVersion(cur, draft, createdAt, WHITE_NOTE), migration: WHITE_MIGRATION };
 }
 
+/** Marks the version that brought in the durability and vertical credits for END and CLB. */
+export const PROGRESSIVE_MIGRATION = 'end-clb-progressive-2026-12';
+export const PROGRESSIVE_NOTE = 'END and CLB: longer races and bigger climbs earn progressively more (durability and vertical credits); big mountain races and GPX climbs feed CLB';
+
+/** One-off: switches the progressive END and CLB rules on in a new version, once, for a store made before them. */
+export function progressiveMigration(configs: Config[] | undefined, createdAt: string): Config | undefined {
+  if (!configs || configs.length === 0) return undefined;
+  if (configs.some((c) => c.migration === PROGRESSIVE_MIGRATION)) return undefined;
+  // A store that has ever had these rules on (from the start, or switched off by hand since) is left alone. The
+  // test is "ever on", not "present": a migration earlier in the same load copies the off switch into its version.
+  if (configs.some((c) => (c.end as Partial<Config['end']> | undefined)?.durability?.enabled === true)) return undefined;
+  const cur = currentConfig(configs);
+  const draft = cloneConfig(cur);
+  draft.end.durability = { ...DEFAULT_CONFIG.end.durability };
+  draft.clb.bigClimb = { ...DEFAULT_CONFIG.clb.bigClimb };
+  draft.clb.vertical = { ...DEFAULT_CONFIG.clb.vertical };
+  draft.clb.split = { ...DEFAULT_CONFIG.clb.split };
+  return { ...nextConfigVersion(cur, draft, createdAt, PROGRESSIVE_NOTE), migration: PROGRESSIVE_MIGRATION };
+}
+
+/** Marks the version that put ARM on the Kilian scale. */
+export const ARM_KILIAN_MIGRATION = 'arm-kilian-2026-12';
+export const ARM_KILIAN_NOTE = 'ARM on the Kilian scale: plates averaged (calf and control count double, the weakest plate once more) on a curve, so all L3 = 59, all L4 = 77 and only all L5 reaches 99; calf levels 20 · 35 · 50 · 75 · 100 reps, counted up to 150';
+
+/**
+ * One-off: a store whose current version still scores ARM linearly gets the Kilian scale. Calf thresholds that
+ * are still the 19 Nov defaults (15 · 25 · 35 · 50 · 70, counted up to 100) move to the new ones; calf numbers
+ * edited by hand are kept. Earlier versions keep their rules, so earlier ARM ratings are reproduced.
+ */
+export function armKilianMigration(configs: Config[] | undefined, createdAt: string): Config | undefined {
+  if (!configs || configs.length === 0) return undefined;
+  if (configs.some((c) => c.migration === ARM_KILIAN_MIGRATION)) return undefined;
+  // Ever on the Kilian scale (as in progressiveMigration: "ever on", not "present") → left alone.
+  if (configs.some((c) => (c.arm as Partial<Config['arm']> | undefined)?.scale === 'kilian')) return undefined;
+  const cur = currentConfig(configs);
+  const draft = kilianRules(cur);
+  return { ...nextConfigVersion(cur, draft, createdAt, ARM_KILIAN_NOTE), migration: ARM_KILIAN_MIGRATION };
+}
+
+/**
+ * `c` with the Kilian scale on (what armKilianMigration writes): the scale and its weights, and the calf levels and
+ * avatar thresholds when they are still the 19 Nov defaults (numbers edited by hand are kept). The avatar's ankle
+ * guards and armour glow keep their meaning (all plates at level 3, all at level 4), so no one loses an item.
+ */
+export function kilianRules(c: Config): Config {
+  const out = cloneConfig(c);
+  out.arm.scale = 'kilian';
+  out.arm.kilian = { ...DEFAULT_CONFIG.arm.kilian, weights: [...DEFAULT_CONFIG.arm.kilian.weights] };
+  if (JSON.stringify(c.arm.calfReps) === JSON.stringify(ARM_CALF_NOV.reps) && c.arm.calfRepCap === ARM_CALF_NOV.cap) {
+    out.arm.calfReps = [...DEFAULT_CONFIG.arm.calfReps];
+    out.arm.calfRepCap = DEFAULT_CONFIG.arm.calfRepCap;
+  }
+  if (c.avatarUnlocks.armGuards === 70 && c.avatarUnlocks.armGlow === 85) {
+    out.avatarUnlocks.armGuards = DEFAULT_CONFIG.avatarUnlocks.armGuards;
+    out.avatarUnlocks.armGlow = DEFAULT_CONFIG.avatarUnlocks.armGlow;
+  }
+  return out;
+}
+
 /** The ARM rules as they were before Season 0 (stork balance plate, calf 10–30). For tests and comparisons. */
 export function preArmS0Rules(c: Config): Config {
   const out = cloneConfig(c);
@@ -862,6 +986,28 @@ export function preArmS0Rules(c: Config): Config {
   out.arm.storkSec = [5, 10, 20, 30];
   out.arm.plate3 = 'balance';
   out.arm.interim.enabled = false;
+  out.arm.scale = 'linear';
+  return out;
+}
+
+/** The ARM rules of 19 Nov 2026 (linear scale, calf 15–70 counted up to 100). For tests and comparisons. */
+export function preKilianRules(c: Config): Config {
+  const out = cloneConfig(c);
+  out.arm.scale = 'linear';
+  out.avatarUnlocks.armGuards = 70;
+  out.avatarUnlocks.armGlow = 85;
+  out.arm.calfReps = [...ARM_CALF_NOV.reps];
+  out.arm.calfRepCap = ARM_CALF_NOV.cap;
+  return out;
+}
+
+/** The END and CLB rules before Dec 2026 (plain age grade, 50 m/km for CLB, no GPX climbs). For tests and comparisons. */
+export function preProgressiveRules(c: Config): Config {
+  const out = cloneConfig(c);
+  out.end.durability.enabled = false;
+  out.clb.bigClimb.enabled = false;
+  out.clb.vertical.enabled = false;
+  out.clb.split.enabled = false;
   return out;
 }
 

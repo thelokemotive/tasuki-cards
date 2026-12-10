@@ -34,6 +34,7 @@ export interface TreadmillLog {
 }
 
 import type { NewTrainLog, TrainLog } from '../../engine/winterCoach/logs';
+import type { CheerKind, CrewPrefs, NudgeKind } from '../../engine/crew';
 
 export type NewTreadmillLog = Omit<TreadmillLog, 'id' | 'uid' | 'email' | 'name' | 'at'>;
 
@@ -91,6 +92,73 @@ export interface RemindersCloud {
   remove(deviceId: string): Promise<void>;
 }
 
+/** "This card is mine" (the website's `crewclaim` collection): a coach confirms it before cheers and nudges carry the name. */
+export interface CrewClaim {
+  uid: string;
+  athleteId: string;
+  approved: boolean;
+  /** From the school sign-in, so the coach can check who asked. */
+  name?: string;
+  email?: string;
+  at?: string;
+}
+/** A preset cheer on a result (the `cheers` collection; id '<from>_<perfId>'). */
+export interface CheerRec {
+  id: string;
+  from: string;
+  to: string;
+  perfId: string;
+  kind: CheerKind;
+  date: string;
+  at?: string;
+}
+/** A preset nudge (the `nudges` collection; id '<from>_<to>_<week>'). */
+export interface NudgeRec {
+  id: string;
+  from: string;
+  to: string;
+  kind: NudgeKind;
+  week: string;
+  at?: string;
+}
+
+/** Crew (the website only; off until the head coach switches it on). */
+export interface CrewCloud {
+  /** Whether the head coach has switched Crew on. */
+  isOpen(): Promise<boolean>;
+  /** Head coach only. */
+  setOpen(on: boolean): Promise<void>;
+  /** This pupil's crew (who they follow, muted, phone choices), or null before they first save one. */
+  mine(): Promise<CrewPrefs | null>;
+  save(prefs: CrewPrefs): Promise<void>;
+  /** Stop using Crew: deletes the crew document and the link. */
+  leave(): Promise<void>;
+  /** This pupil's link to a card. */
+  claim(): Promise<CrewClaim | null>;
+  /** Choose the card that is theirs (drops any confirmation until a coach confirms again). */
+  setClaim(athleteId: string): Promise<void>;
+  /** Cheers on these runners' results (everyone at school can see cheers). */
+  cheersTo(athleteIds: string[]): Promise<CheerRec[]>;
+  /** Cheers this card has given. */
+  cheersFrom(athleteId: string): Promise<CheerRec[]>;
+  cheer(c: Omit<CheerRec, 'id' | 'at'>): Promise<void>;
+  uncheer(id: string): Promise<void>;
+  /** Nudges to this pupil's confirmed card this week. */
+  nudgesTo(athleteId: string, week: string): Promise<NudgeRec[]>;
+  /** Nudges this pupil has sent this week. */
+  nudgesSent(week: string): Promise<NudgeRec[]>;
+  nudge(n: Omit<NudgeRec, 'id' | 'at'>): Promise<void>;
+  /** Coaches: links waiting or confirmed, live. */
+  watchClaims(cb: (claims: CrewClaim[]) => void): () => void;
+  /** Coaches: confirm (or take back) a link. */
+  approve(uid: string, ok: boolean): Promise<void>;
+  removeClaim(uid: string): Promise<void>;
+  /** Coaches: the last weeks of cheers and nudges, to look over. */
+  recent(): Promise<{ cheers: CheerRec[]; nudges: NudgeRec[] }>;
+  removeCheer(id: string): Promise<void>;
+  removeNudge(id: string): Promise<void>;
+}
+
 export interface Account {
   email: string;
   isOwner: boolean;
@@ -108,6 +176,10 @@ export interface Account {
   reminders?: RemindersCloud;
   /** Winter Coach training logs (the website only). */
   train?: TrainCloud;
+  /** Crew: following, cheers and nudges (the website only; off until the head coach switches it on). */
+  crew?: CrewCloud;
+  /** Whether Crew was open when this pupil signed in (shows it in the menu). */
+  crewOpen?: boolean;
   /** A member of staff on the gym staff list: may credit gym sessions to any runner (gym desk). */
   gymStaff?: boolean;
   /** A coach previewing the pupil app with the squad's own data (nothing is sent anywhere). */

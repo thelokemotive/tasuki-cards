@@ -48,6 +48,22 @@ describe('the view-only copy for pupils', () => {
     }
   });
 
+  it('a GPX run goes out without its name, heights or climb list, and its END/CLB working is rounded too', () => {
+    const a = snap.athletes.find((x) => !x.hiddenOnline)!;
+    const gpx = { name: 'Morning Run in Hachimantai', points: 4000, distanceKm: 30.2, climbM: 1210, descentM: 1190, minEleM: 412, maxEleM: 1613, elapsedSec: 14000, movingSec: 13100, date: '2026-11-08', climbs: [{ startKm: 2.1, horizKm: 6, gainM: 700, sec: 4200, gradePct: 11.7 }], climbing: { horizKm: 9, gainM: 1000, sec: 6000 }, flags: [] };
+    const s4 = { ...snap, performances: [...snap.performances, { id: 'p-gpx', athleteId: a.id, date: '2026-11-08', kind: 'race' as const, distanceKm: 30.2, climbM: 1210, timeSec: 14000, gpx, verified: true, source: 'coach' as const, rawInput: 'Quick Entry (GPX)', history: [] }] };
+    const d4 = deriveAll(s4, '2026-11-13', DEFAULT_CONFIG);
+    const ps = d4.athletes.get(a.id)!.ratings.perfScores.find((x) => x.perfId === 'p-gpx')!;
+    expect(ps.byStat?.END && ps.byStat?.CLB).toBeTruthy();
+    const j = makePublicPack(s4, d4);
+    for (const bad of [/Hachimantai/, /1613/, /"minEleM"/, /2\.1,"horizKm":6/]) expect(j).not.toMatch(bad);
+    const p4 = readPublicPack(j);
+    expect(p4.snapshot.performances.find((x) => x.id === 'p-gpx')!.gpx).toMatchObject({ climbing: gpx.climbing, climbs: [] });
+    const w = p4.derived.athletes.get(a.id)!.ratings.perfScores.find((x) => x.perfId === 'p-gpx')!.byStat!.CLB!.working;
+    for (const x of [w.ageGrade, w.creditedAgeGrade, w.durability, w.durabilityTypical ?? 0]) expect(Number(x.toFixed(2))).toBe(x);
+    expect(w.split!.standardSec % 5).toBe(0);
+  });
+
   it('keeps the ratings exactly as the coach sees them', () => {
     for (const [id, d] of derived.athletes) {
       const p = pub.derived.athletes.get(id)!;
