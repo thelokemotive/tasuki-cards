@@ -1,0 +1,80 @@
+/* Congrats pop-up cartoons. Bright, daft, and finished in about five seconds. */
+.cg-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(10 16 30 / 72%); animation: cg-fade 0.25s ease-out; }
+.cg-box { width: min(420px, 100%); background: #fffaf0; color: #1d2233; border-radius: 22px; padding: 14px 18px 18px; text-align: center; box-shadow: 0 12px 40px rgb(0 0 0 / 35%); animation: cg-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.cg-box h2 { margin: 6px 0 4px; font-size: 1.35rem; }
+.cg-box p { margin: 0 0 12px; }
+.cg-svg { width: 100%; height: auto; display: block; background: linear-gradient(#bfe3ff, #eaf6ff 70%, #d9f2cf 70%); border-radius: 14px; overflow: hidden; }
+.cg-word { font: 900 20px/1 system-ui, sans-serif; fill: #c8402a; stroke: #fff; stroke-width: 3px; paint-order: stroke; opacity: 0; animation: cg-word 0.4s ease-out forwards; animation-delay: 1.2s; }
+.cg-stick circle { fill: #ffd9b3; stroke: #1d2233; stroke-width: 2; }
+.cg-stick path { fill: none; stroke: #1d2233; stroke-width: 3; stroke-linecap: round; }
+.cg-leg { fill: none; stroke: #1d2233; stroke-width: 4; stroke-linecap: round; }
+
+/* Roller coaster: three loops, the rider goes green, then BLEURGH. */
+.cg-track { fill: none; stroke: #8a4b2a; stroke-width: 6; }
+.cg-post { stroke: #8a4b2a; stroke-width: 4; }
+.cg-cart { fill: #c8402a; stroke: #1d2233; stroke-width: 2; }
+.cg-orbit { transform-origin: 150px 105px; animation: cg-spin 0.9s linear 4; }
+.cg-coaster .cg-rider circle { animation: cg-green 0.2s linear forwards; animation-delay: 2.6s; }
+.cg-sick { opacity: 0; animation: cg-show 0.01s linear forwards; animation-delay: 3.6s; }
+.cg-puke { fill: #8bc34a; stroke: #557a1f; stroke-width: 1.5; transform-origin: 158px 138px; animation: cg-splat 0.6s ease-out both; animation-delay: 3.6s; }
+.cg-coaster .cg-word { animation-delay: 3.8s; }
+
+/* Monster eating a mountain. */
+.cg-rock { fill: #7d8597; } .cg-snow { fill: #fff; }
+.cg-mountain { transform-origin: 300px 190px; animation: cg-eaten 3.2s steps(6) forwards; animation-delay: 0.6s; }
+.cg-body { fill: #e85d3a; stroke: #1d2233; stroke-width: 3; }
+.cg-eye { fill: #fff; stroke: #1d2233; stroke-width: 2; }
+.cg-mouth { fill: #5a1a10; }
+.cg-jaw { transform-origin: 105px 140px; animation: cg-chomp 0.35s ease-in-out infinite alternate; }
+.cg-flame { fill: #ffb300; stroke: #ff6f00; stroke-width: 2; transform-origin: 150px 138px; animation: cg-flicker 0.15s linear infinite alternate; }
+.cg-monster { animation: cg-bob 0.7s ease-in-out infinite alternate; }
+
+/* Rocket past Tokyo Tower. */
+.cg-tower { fill: none; stroke: #e53935; stroke-width: 5; stroke-linejoin: round; }
+.cg-rocketbody { fill: #eceff1; stroke: #1d2233; stroke-width: 2.5; }
+.cg-fin { fill: #c8402a; }
+.cg-lift { animation: cg-launch 3.2s cubic-bezier(0.5, 0, 0.8, 0.6) forwards; animation-delay: 0.5s; }
+.cg-smoke { fill: #fff; opacity: 0.9; transform-box: fill-box; transform-origin: center; animation: cg-puff 1.6s ease-out infinite; }
+.cg-smoke.s2 { animation-delay: 0.5s; }
+
+/* Overtaking the bullet train. */
+.cg-rail { stroke: #555; stroke-width: 4; }
+.cg-carriage { fill: #fff; stroke: #1d2233; stroke-width: 2.5; }
+.cg-stripe { stroke: #1e5aa8; stroke-width: 5; }
+.cg-window { fill: #1d2233; }
+.cg-shink { animation: cg-shake 0.12s linear infinite alternate; }
+.cg-runner { animation: cg-overtake 3.4s ease-in forwards; }
+.cg-legs path { animation: cg-run 0.18s linear infinite alternate; transform-origin: 0 0; }
+.cg-sweat { fill: #6ec6ff; opacity: 0; animation: cg-show 0.01s linear forwards; animation-delay: 2.4s; }
+.cg-speed { stroke: #1d2233; stroke-width: 3; stroke-linecap: round; opacity: 0.4; }
+.cg-train .cg-word { animation-delay: 2.8s; }
+
+/* The yetis' emergency meeting. */
+.cg-chart { fill: #fff; stroke: #1d2233; stroke-width: 3; }
+.cg-chartword { font: 900 26px/1 system-ui, sans-serif; fill: #c8402a; }
+.cg-fur { fill: #f4f7fb; stroke: #9aa6b8; stroke-width: 3; }
+.cg-yetibob { animation: cg-bob 0.5s ease-in-out infinite alternate; }
+.cg-yetibob.y1 { animation-delay: 0.2s; }
+.cg-yetibob.y2 { transform-origin: 230px 199px; animation: cg-faint 0.6s ease-in forwards; animation-delay: 2.4s; }
+
+@keyframes cg-fade { from { opacity: 0; } }
+@keyframes cg-pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes cg-spin { to { transform: rotate(-360deg); } }
+@keyframes cg-green { to { fill: #9ccc65; } }
+@keyframes cg-show { to { opacity: 1; } }
+@keyframes cg-splat { from { transform: scale(0.1); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
+@keyframes cg-word { from { opacity: 0; transform: translateY(8px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes cg-eaten { to { transform: scaleX(0.05) scaleY(0.2); } }
+@keyframes cg-chomp { to { transform: rotate(14deg); } }
+@keyframes cg-flicker { to { transform: scaleX(1.15) scaleY(0.85); } }
+@keyframes cg-bob { to { transform: translateY(-5px); } }
+@keyframes cg-launch { to { transform: translateY(-105px) rotate(4deg); } }
+@keyframes cg-puff { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes cg-shake { to { transform: translate(1px, -1px); } }
+@keyframes cg-overtake { to { transform: translateX(230px); } }
+@keyframes cg-run { to { transform: skewX(-18deg); } }
+@keyframes cg-faint { to { transform: rotate(80deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-svg *, .cg-overlay, .cg-box { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}

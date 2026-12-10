@@ -26,13 +26,38 @@ export interface PlayResult {
 
 // ----------------------------------------------------------------------------------------------- sound
 
+/** Voice characters for the spoken cues: the phone's own voice, bent out of shape (pitch, speed, a catchphrase). */
+export type VoiceChar = 'coach' | 'troll' | 'chipmunk' | 'robot' | 'announcer';
+export const VOICE_CHARS: { key: VoiceChar; label: string }[] = [
+  { key: 'coach', label: '🙂 Normal' },
+  { key: 'troll', label: '🧌 Mountain troll' },
+  { key: 'chipmunk', label: '🐿 Chipmunk' },
+  { key: 'robot', label: '🤖 Robo-coach' },
+  { key: 'announcer', label: '🎤 Sports announcer' },
+];
+const CATCH: Record<VoiceChar, string[]> = {
+  coach: [''],
+  troll: ['Hrrrm.', 'Troll approves.', 'Mountain hungry.', 'Grrr. Good legs.'],
+  chipmunk: ['Wheee!', 'Nuts!', 'Zoom zoom!', 'So fast!'],
+  robot: ['Beep boop.', 'Calculating legend status.', 'Human performing well.', 'Bzzt.'],
+  announcer: ['And the crowd goes wild!', 'Unbelievable scenes!', 'What a performance!', 'History in the making!'],
+};
+/** The words one character says for a cue (deterministic: the catchphrase follows the step number). */
+export function voiceLine(char: VoiceChar, text: string, n: number): string {
+  const c = CATCH[char][n % CATCH[char].length];
+  return char === 'coach' || n % 2 ? text : char === 'announcer' ? `${text} ${c}` : `${c} ${text}`;
+}
+
 let speakOk = true;
+let voiceChar: VoiceChar = 'coach';
+let spoken = 0;
 function say(text: string) {
   try {
     if (!speakOk || typeof speechSynthesis === 'undefined') return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.05;
+    const u = new SpeechSynthesisUtterance(voiceLine(voiceChar, text, spoken++));
+    const tune: Record<VoiceChar, [number, number]> = { coach: [1, 1.05], troll: [0.1, 0.8], chipmunk: [2, 1.35], robot: [0.5, 0.95], announcer: [1.2, 1.15] };
+    [u.pitch, u.rate] = tune[voiceChar];
     u.lang = 'en-GB';
     speechSynthesis.speak(u);
   } catch {
@@ -182,6 +207,11 @@ export function PlayMode({ workout, code, level, bodyweight, easy, chapter, pare
   }, [workout.id]);
   const [phase, setPhase] = useState<'setup' | 'run' | 'done'>('setup');
   const [mode, setMode] = useState<AudioMode>(() => (readLocal('tasuki.play.mode') as AudioMode | null) ?? (soundOn() ? 'chimes' : 'silent'));
+  const [char, setChar] = useState<VoiceChar>(() => (readLocal('tasuki.voiceChar') as VoiceChar | null) ?? 'coach');
+  useEffect(() => {
+    voiceChar = char;
+    writeLocal('tasuki.voiceChar', char);
+  }, [char]);
   const [partner, setPartner] = useState<Level | null>(saved?.partner ?? null);
   const [told, setTold] = useState(!parentCheck);
   const steps = useMemo(() => compileSession(workout, { level, bodyweight, easy, ...(partner ? { partner: { level: partner } } : {}) }), [workout, level, bodyweight, easy, partner]);
@@ -340,6 +370,15 @@ export function PlayMode({ workout, code, level, bodyweight, easy, chapter, pare
             </button>
           ))}
         </div>
+        {mode === 'voice' && (
+          <div className="pm-choice" role="radiogroup" aria-label="Voice">
+            {VOICE_CHARS.map((v) => (
+              <button key={v.key} role="radio" aria-checked={char === v.key} className={`pm-pill${char === v.key ? ' on' : ''}`} onClick={() => setChar(v.key)} data-testid={`voice-${v.key}`}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="pm-choice" role="radiogroup" aria-label="Solo or partner">
           <button role="radio" aria-checked={!partner} className={`pm-pill${!partner ? ' on' : ''}`} onClick={() => setPartner(null)}>
             🏃 Solo

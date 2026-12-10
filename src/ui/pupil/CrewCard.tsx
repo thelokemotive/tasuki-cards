@@ -1,7 +1,8 @@
 // Crew on the Trail page: who nudged you this week, how many of your crew have kept their week, and the way in.
 // Shown only once the head coach has switched Crew on (see CrewPage).
 import { useEffect, useMemo, useState } from 'react';
-import { useAccount, type NudgeRec } from '../cloud/account';
+import { useAccount, type CheerRec, type NudgeRec } from '../cloud/account';
+import { CongratsPopup } from './Congrats';
 import { useData } from '../data/DataContext';
 import { Link } from '../router';
 import { crewBoard, crewFeed, liveFollows, nudgeOf, type CrewPrefs } from '../../engine/crew';
@@ -14,10 +15,13 @@ export function CrewCard({ athleteId }: { athleteId: string }) {
   const { derived, today, snapshot } = useData();
   const [prefs, setPrefs] = useState<CrewPrefs | null>();
   const [nudges, setNudges] = useState<NudgeRec[]>([]);
+  const [cheers, setCheers] = useState<CheerRec[]>([]);
   const week = isoWeek(today);
   useEffect(() => {
     if (!cloud) return;
     cloud.mine().then(setPrefs, () => setPrefs(null));
+    // Congrats sent to this card play as a cartoon here too (the Trail page is where pupils land).
+    cloud.cheersTo([athleteId]).then(setCheers, () => undefined);
     cloud
       .claim()
       .then((c) => (c?.approved && c.athleteId === athleteId ? cloud.nudgesTo(athleteId, week) : []))
@@ -38,6 +42,7 @@ export function CrewCard({ athleteId }: { athleteId: string }) {
   const first = (id: string) => displayName(derived.athletes.get(id)!.athlete).split(' ')[0];
   return (
     <section className="trail-panel">
+      <CongratsPopup me={athleteId} cheers={cheers} derived={derived} muted={prefs?.muted ?? []} />
       <h2 className="trail-h">🤝 Your crew</h2>
       <div className="crew-card-lines">
         {fromCrew.map((n) => (

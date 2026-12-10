@@ -151,8 +151,11 @@ export function HomePage() {
       <TreadmillInbox />
       <TrainInbox />
       {account?.train && !account.viewer && config.winter.whiteEnabled && today >= addDays(config.winter.season.start, -7) && today <= config.winter.season.end && (
-        <Panel title="🎙 Monday Trail Dispatch" actions={<Link className="btn btn-sm" to="/wall">🖥 Gym wall screen</Link>}>
-          <DispatchRecorder prompt={dispatchScript(derived.teamKm, config.winter.route)} />
+        <Panel title="🎙 Monday Trail Dispatch (optional)" actions={<Link className="btn btn-sm" to="/wall">🖥 Gym wall screen</Link>}>
+          <details>
+            <summary className="small">Record or remix a voice message for the squad, with silly effects</summary>
+            <DispatchRecorder prompt={dispatchScript(derived.teamKm, config.winter.route)} />
+          </details>
         </Panel>
       )}
       <CrewAdmin />

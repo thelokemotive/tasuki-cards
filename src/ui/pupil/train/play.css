@@ -108,3 +108,5 @@
 .tr-start { display: flex; gap: 8px; flex-wrap: wrap; }
 .tr-start .btn-lg { min-height: 56px; }
 .tr-runtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.dp-fx { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; margin-top: 6px; }

@@ -1,6 +1,7 @@
 // The engine's single entry point for the UI: every derived value for every athlete, from raw inputs
 // + one config version. Pure and deterministic: the same snapshot, asOf and config give the same result.
 import type { Athlete, DataSnapshot, ISODate, Participation, Performance } from '../types';
+import { featsFor, schoolYearStart, type Feat } from './feats';
 import { currentConfig, type Config } from './config';
 import type { AthleteRatings, Badge, CourseRecord, InFormEntry, PersonalBest, RatingKey, StreakResult, SurgeResult } from './types';
 import { STAT_KEYS } from './types';
@@ -48,6 +49,8 @@ export interface AthleteDerived {
   winterBadges: WinterBadge[];
   /** Winter Coach: estimated Winter Form and forecasts (winter roster, during and after White Season). */
   form?: WinterForm;
+  /** Bonkers Feats: rungs of climb and distance passed since September (positive only; see feats.ts). */
+  feats: Feat[];
 }
 
 export interface Derived {
@@ -148,6 +151,7 @@ export function deriveAll(snapshot: DataSnapshot, asOf: ISODate, configOverride?
       winter,
       white,
       winterBadges: winterBadges(white, config, ekiden),
+      feats: featsFor(athlete.id, own, schoolYearStart(asOf), asOf),
       form: white ? winterForm({ athlete, perfs: own, ratings, config, asOf, preSeason5k: predictFiveK(athlete, own, lookup, config, addDays(config.winter.season.start, -1))?.predictedSec }) : undefined,
     });
   }
