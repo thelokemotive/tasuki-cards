@@ -28,6 +28,7 @@ import { WorkoutView } from './WorkoutView';
 import { PlayMode, type PlayResult } from './PlayMode';
 import { RunUpload, type PickedRun } from './RunUpload';
 import { DispatchPill } from './Dispatch';
+import { HolidayCoach } from './HolidayCoach';
 import { balanceChecksApart, SkillChecks, type CheckResult } from './SkillChecks';
 
 const STAT_NAME: Record<string, string> = { END: 'Endurance', SPD: 'Speed', CLB: 'Climbing', DSC: 'Descending', ARM: 'Armour' };
@@ -332,6 +333,8 @@ export function TrainPage() {
       </div>
 
       <DispatchPill />
+
+      <HolidayCoach season={config.winter.season} today={today} young={young} />
 
       {!readiness && sug.rest == null && (
         <Panel title="Quick check-in (3 taps)">

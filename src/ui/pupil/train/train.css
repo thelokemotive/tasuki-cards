@@ -60,3 +60,15 @@
 .tt-dots { display: flex; gap: 6px; }
 .tt-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .tt-dots span.on { background: var(--shu); }
+
+/* Holiday Coach */
+.hc-weeks { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.hc-week { border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.hc-week ul { margin: 4px 0 0; padding-left: 18px; }
+.hc-now { border-color: var(--shu); background: #fff8f2; }
+.hc-done { opacity: 0.6; }
+.hc-h { margin: 12px 0 6px; font-size: 1.05rem; }
+.hc-links { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.hc-link { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; }
+.hc-link:hover { border-color: var(--ai); }
+.hc-safety { margin: 10px 0 0; padding-left: 18px; }

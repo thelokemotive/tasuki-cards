@@ -480,6 +480,15 @@ The coach sent two new research reports (Motivation Redesign; Winter Conditionin
 
 **Crews.** Both reports suggested crews. The Crew feature (follow, preset cheers and nudges, crew board; off until the head coach switches it on) arrived on main at the same time and covers the useful part; Winter Coach adds no separate crew goals, which would make one runner's missed week visible to others. Play Mode's partner mode is the in-person version. A QR code on each laminated card (to open Play Mode for that card) would need a QR encoder bundled into the offline file; not done yet. The weekly cap stays at 3.
 
+## Holiday Coach (Dec 2026)
+
+The coach asked for every runner to get personal holiday coaching and a weekly check-in over the Christmas break, without emailing each one or looking up where each lives, including their best local runs and meetups (parkrun). Code: `src/engine/winterCoach/holiday.ts` (tested), `src/ui/pupil/train/HolidayCoach.tsx`, shown on the pupil's Train page.
+
+- **When.** From 7 days before a break to its last day. Breaks are the season's consecutive holiday weeks (Christmas 14 Dec–10 Jan, February half-term, Easter), so there is nothing new to configure.
+- **Plan, week by week.** First week "Land and settle", middle weeks "Explore" (a parkrun or park loop), the week with 2–3 January "Hakone week" (watch the Ekiden on TV, then do a session), last week "Back to the snow". The bar is always the White Season minimum (2 sessions on different days); runs outside are an extra. Y7–Y9 are told to run outside only with an adult.
+- **Run near you, with no location stored.** The runner types a town on their own phone (or leaves it empty for "near me"); it is kept in browser storage only (`tasuki.holidayPlace`), never in the pupils' copy, a log or the database, so the safeguarding note's "no addresses or location" still holds. The finder builds Google Maps and web search links (parkrun, park and riverside paths, athletics tracks, junior clubs) that the runner chooses to open. Search links rather than a built-in list: parkrun alone has 50+ events in Japan and several hundred elsewhere, a bundled list would go stale, and most pupils' home cities have no parkrun at all, so parks and tracks matter more. Safety rules sit under the links.
+- **Weekly check-in** needs nothing new: the Monday reminder already reads "Holiday Express?" in holiday weeks, the coach's Monday Trail Dispatch reaches every phone, logs arrive in the coach's inbox, and the radar lists who has gone quiet.
+
 ## Bonkers Feats, 🎉 congrats and the Voice Lab (Dec 2026)
 
 The coach's steer after Play Mode: pupils will only use the app if it is funny, so copy what Duolingo and Strava do, with "crazy imagination for bonkers shit"; and he will not perform audio every week, but would love his voice turned into something hilarious. Code: `src/engine/feats.ts`, `src/engine/crew.ts` (feed and the congrats cheer), `src/cloud/crewPlan.ts`, `src/ui/pupil/Congrats.tsx`, `src/ui/pupil/train/voiceLab.ts`, `Dispatch.tsx`, `PlayMode.tsx`.
@@ -522,5 +531,6 @@ The coach's steer after Play Mode: pupils will only use the app if it is funny, 
 24. SPD and RACE give 99 at 80% age grade, so a strong 17-year-old's 16:30 5 km already scores 99. That is generous next to the new ARM scale: worth raising the anchor to 85–90% so the top of every stat means the same thing?
 25. Readiness framing is now the default (see "Play Mode, watch files…"), reversing the November choice of loss framing. Happy with that? The old wording is one switch away.
 26. Treadmill calories: please do the 10-minute calibration on one school treadmill (Settings → White Season) before half-term, and say if the console has a different Quick Start weight.
-27. Bonkers Feats: are the jokes the right side of silly for Y7–Y13? Easy to add more rungs (tell me your favourite ridiculous comparisons).
-28. Shared "missed a week" lists and free-text channels are not built (see "Bonkers Feats…"). Worth asking the DSL alongside decision 8?
+27. Holiday Coach: reminders go out on Japan time (Monday 07:37 is Sunday 22:37 in London). Fine for the Christmas break, or should a runner abroad be able to pick their time zone?
+28. Bonkers Feats: are the jokes the right side of silly for Y7–Y13? Easy to add more rungs (tell me your favourite ridiculous comparisons).
+29. Shared "missed a week" lists and free-text channels are not built (see "Bonkers Feats…"). Worth asking the DSL alongside decision 8?
