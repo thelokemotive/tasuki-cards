@@ -21,9 +21,10 @@ const SECTION_LABELS: Record<string, string> = {
   growthShield: 'Growth Shield (3.8)',
   race: 'RACE weights (3.9)',
   spd: 'SPD: short races',
-  clb: 'CLB: hill races',
+  clb: 'CLB: hill races, big climbs and GPX climbs',
   predict: 'Next 5K prediction',
   end: 'END: bleep test and long runs (3.9)',
+  gpx: 'GPX files (reading a recording)',
   nav: 'NAV (3.9)',
   arm: 'ARM thresholds (3.9)',
   ovr: 'OVR (3.9)',
@@ -43,6 +44,30 @@ const SECTION_LABELS: Record<string, string> = {
 const HELP: Record<string, string> = {
   'ageGrade.subMile': 'How standards are set below 1 mile, where the road tables stop.',
   'arm.plate3': 'Which test sets the third ARM plate. Season 0 replaced the stork with the Throne.',
+  'arm.scale': 'How plate levels become ARM. Kilian (Dec 2026): weighted levels on a curve, so all L3 = 59, all L4 = 77 and only L5 on every plate = 99. Linear: 40 + (sum − 3) × 59 ÷ 12 (all L3 = 70).',
+  'arm.kilian.weights': 'Kilian scale: how many times ankle, calf and control count. Calf and control are capacity (more keeps helping); ankle range is enough once it is normal.',
+  'arm.kilian.weakestWeight': 'Kilian scale: the weakest plate counts this many extra times (armour is only as strong as its weakest plate).',
+  'arm.kilian.curve': 'Kilian scale: ARM = 40 + 59 × ((E − 1) ÷ 4)^curve. Above 1, each level up is worth more than the one before; 1 is a straight line.',
+  'end.durability.enabled': 'Longer runs earn more END: a run is compared with a typical club runner (who slows more than the world standard) and gets a distance bonus. Off = END is the plain age grade (before Dec 2026).',
+  'end.durability.pivotKm': 'The credit starts above this effort (km). 5 km: a parkrun is unchanged.',
+  'end.durability.typicalExponent': 'How a typical club runner slows as races get longer (Riegel exponent; 1.15 from Vickers & Vertosick 2016). Higher = more credit for every long run.',
+  'end.durability.kappa': 'The distance bonus: exp(kappa × ln(D ÷ 5)²). 0.015 gives a half marathon × 1.03, a marathon × 1.07.',
+  'end.durability.maxCredit': 'The most the durability credit can multiply the age grade by.',
+  'clb.bigClimb.enabled': 'Big mountain races feed CLB even under the 50 m/km rule (a 50 km race with 2,000 m is 40 m/km).',
+  'clb.bigClimb.minClimbM': 'A big mountain race climbs at least this much (m)…',
+  'clb.bigClimb.minPerKm': '…at no less than this many metres per km.',
+  'clb.vertical.enabled': 'Bigger climbs earn more CLB: exp(kappa × ln(climb ÷ 150 m)²).',
+  'clb.vertical.kappa': 'How fast the vertical credit grows. 0.005 gives 1,000 m × 1.02, 2,500 m × 1.04.',
+  'clb.vertical.withDurability': 'A long hill race also gets END’s durability credit for CLB, so it is not marked down for being long.',
+  'clb.split.enabled': 'A GPX run with enough timed climbing is scored for CLB on its climbs alone.',
+  'clb.split.kmPer100m': 'A climb’s effort: horizontal km + this many km for each 100 m up (0.8 = Scarf’s 8 : 1; the VK record then age-grades about 88%).',
+  'clb.split.minGainM': 'Timed climbing (m) a GPX run needs before its climbs are scored on their own.',
+  'gpx.eleThresholdM': 'Elevation changes smaller than this (m) are GPS noise and are ignored when adding up the climb.',
+  'gpx.minClimbGainM': 'A climb (for the CLB split) gains at least this much (m)…',
+  'gpx.minClimbGradePct': '…at an average grade of at least this (%).',
+  'gpx.mergeDipM': 'Two rises with a dip no deeper than this (m) between them count as one climb.',
+  'gpx.stopSpeedMs': 'Slower than this (m/s) and not climbing = stopped (left out of moving time).',
+  'gpx.maxFootSpeedKmh': 'Faster than this (km/h) for a stretch flags the file (a bike, a car or a GPS jump).',
   'arm.calfRepCap': 'Heel raises are counted up to this many (the Wall stops there; the sheet should say the same).',
   'arm.throneSeatsCm': 'Seat heights for T1–T5 (cm). Stamped on every Throne record, so changing the kit later is visible.',
   'arm.interim.enabled': 'A test with no Throne result but both hops past the line gets an interim control level (provisional) until the first Throne test.',
@@ -156,6 +181,14 @@ function ValueEditor({ path, value, onChange }: { path: Path; value: unknown; on
       <select className="select" value={value as string} onChange={(e) => onChange(e.target.value)}>
         <option value="world_record_curve">World-record curve (200 m to the mile)</option>
         <option value="extrapolate">Mile–5 km slope carried down (before Nov 2026)</option>
+      </select>
+    );
+  }
+  if (key === 'arm.scale') {
+    return (
+      <select className="select" value={value as string} onChange={(e) => onChange(e.target.value)}>
+        <option value="kilian">Kilian scale: 99 = level 5 on every plate (Dec 2026)</option>
+        <option value="linear">Linear: sum of the levels (before Dec 2026)</option>
       </select>
     );
   }

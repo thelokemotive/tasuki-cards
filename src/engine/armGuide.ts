@@ -110,15 +110,48 @@ export function armWhy(): string[] {
   ];
 }
 
-/** How ARM is worked out, with the lookup strip from the sheet (sum of the three levels → ARM). */
-export function armHowWorkedOut(config: Config): { lines: string[]; lookup: { sum: number; arm: number }[] } {
-  const lookup = [];
-  // Only the sum matters, so any split of it gives the same ARM.
-  for (let sum = 3; sum <= 15; sum++) lookup.push({ sum, arm: armScoreClamped({ ankle: sum - 2, calf: 1, control: 1 }, config) });
+/** One entry of the lookup strip: the plate levels (or, on the linear scale, their sum) and the ARM they give. */
+export interface ArmLookup {
+  /** Linear scale only: the sum of the three levels. */
+  sum?: number;
+  /** 'A3 · C3 · T3' on the Kilian scale; the sum on the linear scale. */
+  label: string;
+  arm: number;
+}
+
+/** How ARM is worked out, with the lookup strip (Kilian: example level sets → ARM; linear: sum of the levels → ARM). */
+export function armHowWorkedOut(config: Config): { lines: string[]; lookup: ArmLookup[] } {
+  const lookup: ArmLookup[] = [];
+  const kilian = config.arm.scale === 'kilian';
+  if (kilian) {
+    const sets: [number, number, number][] = [
+      [1, 1, 1],
+      [2, 2, 2],
+      [3, 3, 3],
+      [3, 4, 3],
+      [4, 4, 4],
+      [5, 5, 2],
+      [4, 5, 4],
+      [5, 5, 4],
+      [5, 5, 5],
+    ];
+    for (const [ankle, calf, control] of sets) lookup.push({ label: `A${ankle} · C${calf} · T${control}`, arm: armScoreClamped({ ankle, calf, control }, config) });
+  } else {
+    // Only the sum matters, so any split of it gives the same ARM.
+    for (let sum = 3; sum <= 15; sum++) lookup.push({ sum, label: String(sum), arm: armScoreClamped({ ankle: sum - 2, calf: 1, control: 1 }, config) });
+  }
+  const k = config.arm.kilian;
+  const { min, max } = config.runScore;
+  const all = (l: number) => armScoreClamped({ ankle: l, calf: l, control: l }, config);
   return {
     lines: [
       'Each plate gets a level from 0 to 5 on your weaker leg. Level 0 means you are not at level 1 yet: that is your first target.',
-      'Add your three levels. 3 → ARM 40, 15 → ARM 99. You need at least level 1 on every plate to unlock ARM.',
+      kilian
+        ? `ARM ${max} is the best armour in trail running: Kilian Jornet armour. So it is hard to get. Calf and control count ${k.weights[1]} times (they carry you up and down the mountain), ankle ${k.weights[0] === 1 ? 'once' : `${k.weights[0]} times`}, and your weakest plate counts once more: armour is only as strong as its weakest plate.`
+        : `Add your three levels. 3 → ARM ${min}, 15 → ARM ${max}. You need at least level 1 on every plate to unlock ARM.`,
+      kilian
+        ? `Then ARM climbs a curve: every plate at level 2 → ${all(2)}, level 3 → ${all(3)}, level 4 → ${all(4)}, and only level 5 on every plate → ${all(5)}. Each level up is worth more than the one before. You need at least level 1 on every plate to unlock ARM.`
+        : '',
       `The best level on each plate from the last ${config.arm.windowMonths} months counts, so a bad day never lowers your ARM.`,
       config.arm.interim.enabled
         ? `Tested before the Throne existed? Your control level may be an interim one from the hop on your weaker leg (${[config.arm.interim.hopCm, ...config.arm.interim.steps].map((cm, i) => `${cm} cm → T${Math.min(4, config.arm.interim.level + i)}`).join(', ')}). It is marked *, and your first Throne test replaces it, up or down. T5 needs the Throne itself.`

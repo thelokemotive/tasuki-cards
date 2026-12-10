@@ -50,7 +50,7 @@ Drag the Green Long Ducker workbook (one sheet per house: Year, names and Positi
 
 ## 4a. ARM screening (the Armoury)
 
-Three tests, each on **both legs**; the weaker leg counts. **The Lunge** (ankle, knee-to-wall cm), **the Wall** (calf, single-leg heel raises at 60 bpm, full height every rep (head to the shelf), counted up to 100; write reps, not seconds) and **the Throne** (control: a one-leg squat to a rigid seat; write the Throne number passed, 0–5, where T1 = 61 cm plyo box 24" side, T2 = 51 cm 20" side, T3 = 42 cm bench, T4 = 30.5 cm step +1 block, T5 = 19.5 cm step −1 block). A full pistol squat on both legs earns the **No Throne** badge; it does not change ARM.
+Three tests, each on **both legs**; the weaker leg counts. **The Lunge** (ankle, knee-to-wall cm), **the Wall** (calf, single-leg heel raises at 60 bpm, full height every rep (head to the shelf), counted up to 150; write reps, not seconds) and **the Throne** (control: a one-leg squat to a rigid seat; write the Throne number passed, 0–5, where T1 = 61 cm plyo box 24" side, T2 = 51 cm 20" side, T3 = 42 cm bench, T4 = 30.5 cm step +1 block, T5 = 19.5 cm step −1 block). A full pistol squat on both legs earns the **No Throne** badge; it does not change ARM.
 
 - **Entering a group:** **Armoury (ARM)** in the menu → **Enter results**. Pick the date, add a year group (or single pupils), and copy each Armour Card into its row: Lunge L/R, Wall L/R, Throne L/R. Leave a box empty if it was not tested. The plate levels and ARM appear as you type. **Save**. Tick **Also hop, pistol, height** for those.
 - **Or paste text** into **Paste & Match**: `# test: arm | 2026-11-19 | note …` then one line per pupil, `Name ankle 12/9 calf 22/25 throne 3/2 height 172` (left/right; `-` = not tested; a single number = the weaker side). Confirm any name the app is unsure of, then **Approve**.
@@ -99,6 +99,12 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 - **Monday Trail Dispatch:** Home → record 45–60 s for the squad (a script is suggested). Pupils play it with one tap.
 - **Asking about a log:** choose one of the preset questions; pupils answer from a preset list (no free-text messages either way).
 - **Wording:** Settings → White Season → framing. **Readiness** (default) talks about getting ready for spring; **Loss** brings back the frost wording.
+
+## 4e. GPX files and Crew (Dec 2026)
+
+- **GPX:** Quick Entry → a race, relay leg, parkrun, long run or climb → **📍 Load a GPX file** (from the pupil's watch or Strava: ⋯ → Export GPX). Date, distance, climb and time fill in; check them and save. Only the summary is kept (no map, no start point). Long races and big climbs now lift END and CLB more than short ones; the athlete page's "how it is worked out" shows the credit.
+- **ARM scale:** ARM now reaches 99 only with level 5 on every plate (all level 3 = 59, all level 4 = 77). Settings → Scoring → ARM shows the squad's ARM now and on the old rules side by side.
+- **Crew (off until you switch it on):** account menu (top right) → **Crew**. Pupils then see **Crew** (🤝) in their menu: they follow runners, cheer results with four preset emojis and nudge a runner whose week is still open with three preset lines. Before a pupil can cheer or nudge, confirm their card on **Home → Crew** (check the school name matches the card). **Cheers and nudges (4 weeks)** on the same panel lists everything sent, each with Delete; **Take back** stops an account cheering or nudging.
 
 ## 5. The fun bits (Yama)
 

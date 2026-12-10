@@ -13,6 +13,7 @@ import { CAMPS, coachToDos, currentWindow, houseCup, levelUps, setupChecklist, T
 import { KIND_LABEL } from '../components/PerformanceEditor';
 import { YamaScene, moodFor } from '../art/YamaScene';
 import { TreadmillInbox } from '../treadmill/TreadmillInbox';
+import { CrewAdmin } from '../crew/CrewAdmin';
 import { TrainInbox } from '../coach/TrainInbox';
 import { DispatchRecorder } from '../pupil/train/Dispatch';
 import { useAccount } from '../cloud/account';
@@ -154,6 +155,7 @@ export function HomePage() {
           <DispatchRecorder prompt={dispatchScript(derived.teamKm, config.winter.route)} />
         </Panel>
       )}
+      <CrewAdmin />
 
       <div className="home-tiles">
         <Link className="tile" to="/boards?board=inform">

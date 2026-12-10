@@ -36,7 +36,7 @@ describe('ARM line format', () => {
     expect(r.warnings).toContain('hop read as metres and converted to cm');
   });
   it('flags calf over the cap and impossible values', () => {
-    expect(parse('# test: arm\nKit Fictional calf 200/90').rows[0].warnings).toContain('calf over 100: counted as 100 (the Wall stops at 100)');
+    expect(parse('# test: arm\nKit Fictional calf 200/90').rows[0].warnings).toContain('calf over 150: counted as 150 (the Wall stops at 150)');
     expect(parse('# test: arm\nKit Fictional throne 6/2').rows[0].errors[0]).toMatch(/Implausible Throne level/);
     expect(parse('# test: arm\nKit Fictional throne 2.5').rows[0].errors[0]).toMatch(/whole number/);
     expect(parse('# test: arm\nKit Fictional ankle 45').rows[0].errors[0]).toMatch(/Implausible ankle/);
@@ -80,9 +80,11 @@ describe('ARM import (Paste & Match path)', () => {
     expect(changes.put!.athletes).toEqual([expect.objectContaining({ id: 'kit', heightCm: 181, heightMeasuredOn: '2026-11-19' })]);
 
     const after = deriveAll(applyChanges(snap, changes), '2026-11-20');
-    expect(after.athletes.get('kit')!.ratings.arm).toMatchObject({ ankle: 2, calf: 5, control: 2, controlInterim: true });
-    expect(after.athletes.get('kit')!.ratings.stats.ARM).toMatchObject({ value: 70, provisional: true });
-    expect(after.athletes.get('rio')!.ratings.stats.ARM).toMatchObject({ value: 55, provisional: false }); // 2 + 2 + 2
+    // Kilian scale (Dec 2026): calf 75 is level 4. E = (1×2 + 2×4 + 2×2 + 1×2) ÷ 6 = 2.67 → 40 + 59 × (1.67 ÷ 4)^1.6 = 55.
+    expect(after.athletes.get('kit')!.ratings.arm).toMatchObject({ ankle: 2, calf: 4, control: 2, controlInterim: true });
+    expect(after.athletes.get('kit')!.ratings.stats.ARM).toMatchObject({ value: 55, provisional: true });
+    // Calf 26 is level 1 now: E = (2 + 2 + 4 + 1) ÷ 6 = 1.5 → 42.
+    expect(after.athletes.get('rio')!.ratings.stats.ARM).toMatchObject({ value: 42, provisional: false });
   });
   it('a given name alone is proposed but waits for the coach to confirm it', () => {
     const plan = buildImportPlan('# test: arm | 2026-11-19\nKit ankle 12/9', { snapshot: snap, config: cfg, today: '2026-11-19' });

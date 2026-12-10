@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useToast } from '../components/Toast';
 import { OWNER_EMAIL, parseCoachEmails, useAccount } from './account';
 import { RemindersSetup } from './RemindersSetup';
+import { CrewSetup } from '../crew/CrewSetup';
 
 export function AccountMenu() {
   const account = useAccount();
@@ -71,6 +72,7 @@ export function AccountMenu() {
                 </label>
               )}
               <RemindersSetup />
+              <CrewSetup />
               <label className="acct-label" htmlFor="coach-list">
                 Other coaches (one school email per line)
               </label>

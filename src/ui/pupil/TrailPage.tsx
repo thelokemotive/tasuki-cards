@@ -28,6 +28,7 @@ import { chime, setSound, soundOn } from './juice';
 import { PickCard } from './PickCard';
 import { InstallCard } from './InstallCard';
 import { RemindersCard } from './RemindersCard';
+import { CrewCard } from './CrewCard';
 import { updateAppBadge } from './pwa';
 
 function greeting(hour: number): string {
@@ -271,6 +272,7 @@ function Trail({ d, onSwitch }: { d: AthleteDerived; onSwitch: () => void }) {
         </Link>
       </section>
 
+      <CrewCard athleteId={id} />
       <InstallCard />
       <RemindersCard athleteId={id} />
 

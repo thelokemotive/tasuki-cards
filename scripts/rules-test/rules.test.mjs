@@ -1,4 +1,4 @@
-// Firestore rules check for the treadmill inbox, trail reminders, Winter Coach training logs and gym staff (and the squad data staying coach-only), on the local emulator.
+// Firestore rules check for the treadmill inbox, trail reminders, Winter Coach training logs, gym staff and Crew (and the squad data staying coach-only), on the local emulator.
 // Needs Java. From this folder: npm install, then npm test. Not part of `npm test` at the top level.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
@@ -143,6 +143,59 @@ await t('train: coach deletes it once saved', assertSucceeds(deleteDoc(doc(coach
 await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'access', 'main'), { coaches: [], pupilView: false }));
 await t('train: pupil view closed, pupils cannot log', assertFails(setDoc(doc(pupil, 'trainlog', tid('pupilA1', '_9')), train('pupilA1'))));
 await t('train: pupil view closed, gym staff still can', assertSucceeds(setDoc(doc(staffer, 'trainlog', tid('staff1', '_1')), train('staff1', { email: 'gymduty@harrowappi.jp', name: 'Gym Duty', by: 'staff' }))));
+// Crew (Dec 2026): follows, the coach-confirmed link to a card, preset cheers and nudges.
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'access', 'main'), { coaches: [], pupilView: true }));
+const crewDoc = (uid, extra = {}) => ({ uid, follows: ['ath-2'], muted: [], news: true, nudges: true, at: serverTimestamp(), ...extra });
+const claimDoc = (uid, athleteId, extra = {}) => ({ uid, athleteId, at: serverTimestamp(), ...extra });
+const cheer = (uid, from, to, perfId, extra = {}) => ({ uid, from, to, perfId, kind: 'fire', date: '2026-12-03', at: serverTimestamp(), ...extra });
+const nudge = (uid, from, to, week, extra = {}) => ({ uid, from, to, kind: 'one-run', week, at: serverTimestamp(), ...extra });
+await t('crew: off by default, no crew saved', assertFails(setDoc(doc(pupil, 'crew', 'pupilA1'), crewDoc('pupilA1'))));
+await t('crew: off by default, no link asked for', assertFails(setDoc(doc(pupil, 'crewclaim', 'pupilA1'), claimDoc('pupilA1', 'ath-1'))));
+await t('crew: a pupil cannot switch it on', assertFails(setDoc(doc(pupil, 'public', 'settings'), { crew: true }, { merge: true })));
+await t('crew: the head coach switches it on', assertSucceeds(setDoc(doc(coach, 'public', 'settings'), { crew: true }, { merge: true })));
+await t('crew: pupil saves who they follow', assertSucceeds(setDoc(doc(pupil, 'crew', 'pupilA1'), crewDoc('pupilA1'))));
+await t('crew: pupil reads their own crew', assertSucceeds(getDoc(doc(pupil, 'crew', 'pupilA1'))));
+await t('crew: another pupil cannot see who they follow', assertFails(getDoc(doc(other, 'crew', 'pupilA1'))));
+await t('crew: coaches cannot either', assertFails(getDoc(doc(coach, 'crew', 'pupilA1'))));
+await t('crew: someone else’s crew document', assertFails(setDoc(doc(other, 'crew', 'pupilA1'), crewDoc('pupilC3'))));
+await t('crew: 31 runners followed', assertFails(setDoc(doc(pupil, 'crew', 'pupilA1'), crewDoc('pupilA1', { follows: Array.from({ length: 31 }, (_, i) => `ath-${i}`) }))));
+await t('crew: an extra field', assertFails(setDoc(doc(pupil, 'crew', 'pupilA1'), crewDoc('pupilA1', { bio: 'hello' }))));
+await t('crew: link asked for', assertSucceeds(setDoc(doc(pupil, 'crewclaim', 'pupilA1'), claimDoc('pupilA1', 'ath-1', { email: 'aiko.t@harrowappi.jp', name: 'Aiko Testfield' }))));
+await t('crew: a pupil cannot confirm their own link', assertFails(setDoc(doc(pupil, 'crewclaim', 'pupilA1'), claimDoc('pupilA1', 'ath-1', { approved: true }))));
+await t('crew: or someone else’s name on it', assertFails(setDoc(doc(pupil, 'crewclaim', 'pupilA1'), claimDoc('pupilA1', 'ath-1', { name: 'Ken S' }))));
+await t('crew: another pupil cannot read the link', assertFails(getDoc(doc(other, 'crewclaim', 'pupilA1'))));
+await t('crew: no cheers before a coach confirms the link', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9'))));
+await t('crew: a coach lists links waiting', assertSucceeds(getDocs(collection(coach, 'crewclaim'))));
+await t('crew: a coach cannot change the card on a link', assertFails(updateDoc(doc(coach, 'crewclaim', 'pupilA1'), { athleteId: 'ath-3' })));
+await t('crew: a coach confirms the link', assertSucceeds(updateDoc(doc(coach, 'crewclaim', 'pupilA1'), { approved: true })));
+await t('crew: a cheer for a runner followed', assertSucceeds(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9'))));
+await t('crew: changing it to another preset', assertSucceeds(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9', { kind: 'goat' }))));
+await t('crew: a cheer in words', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-8'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-8', { kind: 'nice run!' }))));
+await t('crew: a cheer with a comment', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-8'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-8', { text: 'hi' }))));
+await t('crew: a cheer as another card', assertFails(setDoc(doc(pupil, 'cheers', 'ath-5_perf-8'), cheer('pupilA1', 'ath-5', 'ath-2', 'perf-8'))));
+await t('crew: a cheer to a runner not followed', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-7'), cheer('pupilA1', 'ath-1', 'ath-3', 'perf-7'))));
+await t('crew: cheering yourself', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-6'), cheer('pupilA1', 'ath-1', 'ath-1', 'perf-6'))));
+await t('crew: a second cheer id for the same result', assertFails(setDoc(doc(pupil, 'cheers', 'ath-1_perf-9_2'), cheer('pupilA1', 'ath-1', 'ath-2', 'perf-9'))));
+await t('crew: cheers are seen by everyone at school', assertSucceeds(getDocs(query(collection(other, 'cheers'), where('to', '==', 'ath-2')))));
+await t('crew: another pupil cannot remove my cheer', assertFails(deleteDoc(doc(other, 'cheers', 'ath-1_perf-9'))));
+await t('crew: a nudge to a runner followed', assertSucceeds(setDoc(doc(pupil, 'nudges', 'ath-1_ath-2_2026-W49'), nudge('pupilA1', 'ath-1', 'ath-2', '2026-W49'))));
+await t('crew: a second nudge the same week', assertFails(setDoc(doc(pupil, 'nudges', 'ath-1_ath-2_2026-W49'), nudge('pupilA1', 'ath-1', 'ath-2', '2026-W49', { kind: 'with-me' }))));
+await t('crew: a nudge in words', assertFails(setDoc(doc(pupil, 'nudges', 'ath-1_ath-2_2026-W50'), nudge('pupilA1', 'ath-1', 'ath-2', '2026-W50', { kind: 'run now' }))));
+await t('crew: a nudge to someone not followed', assertFails(setDoc(doc(pupil, 'nudges', 'ath-1_ath-3_2026-W49'), nudge('pupilA1', 'ath-1', 'ath-3', '2026-W49'))));
+await t('crew: a nudge with the wrong id', assertFails(setDoc(doc(pupil, 'nudges', 'ath-1_ath-2_x'), nudge('pupilA1', 'ath-1', 'ath-2', '2026-W50'))));
+await t('crew: the sender sees what they sent', assertSucceeds(getDocs(query(collection(pupil, 'nudges'), where('uid', '==', 'pupilA1')))));
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'crewclaim', 'pupilC3'), { uid: 'pupilC3', athleteId: 'ath-2', approved: true }));
+await t('crew: the runner nudged sees it', assertSucceeds(getDocs(query(collection(other, 'nudges'), where('to', '==', 'ath-2')))));
+await t('crew: nobody else does', assertFails(getDocs(query(collection(pupilNoEmail, 'nudges'), where('to', '==', 'ath-2')))));
+await t('crew: or lists them all', assertFails(getDocs(collection(other, 'nudges'))));
+await t('crew: a coach sees every nudge', assertSucceeds(getDocs(collection(coach, 'nudges'))));
+await t('crew: a coach deletes a cheer', assertSucceeds(deleteDoc(doc(coach, 'cheers', 'ath-1_perf-9'))));
+await t('crew: choosing another card drops the confirmation', assertSucceeds(setDoc(doc(pupil, 'crewclaim', 'pupilA1'), claimDoc('pupilA1', 'ath-4'))));
+await t('crew: …so cheers stop until a coach confirms again', assertFails(setDoc(doc(pupil, 'cheers', 'ath-4_perf-1'), cheer('pupilA1', 'ath-4', 'ath-2', 'perf-1'))));
+await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'public', 'settings'), { crew: false }, { merge: true }));
+await t('crew: switched off, cheers cannot be read', assertFails(getDocs(query(collection(other, 'cheers'), where('to', '==', 'ath-2')))));
+await t('crew: switched off, the pupil can still delete their crew', assertSucceeds(deleteDoc(doc(pupil, 'crew', 'pupilA1'))));
+await t('crew: and their link', assertSucceeds(deleteDoc(doc(pupil, 'crewclaim', 'pupilA1'))));
 await t('squad data still coach-only', assertFails(getDocs(collection(pupil, 'squad'))));
 await env.cleanup();
 console.log(`${pass} passed, ${fail} failed`);

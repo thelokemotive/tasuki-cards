@@ -164,6 +164,7 @@ pre { white-space: pre-wrap; background: var(--surface-2); padding: 12px; border
 .panel-title h2, .panel-title h3 { margin: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .stack-sm { display: flex; flex-direction: column; gap: 6px; }
+.list-plain { list-style: none; margin: 0; padding: 0; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .row-between { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

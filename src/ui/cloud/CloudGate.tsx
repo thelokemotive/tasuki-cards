@@ -16,7 +16,7 @@ type Phase =
   | { at: 'signedOut' }
   | { at: 'denied'; email: string; why: 'domain' | 'list' }
   | { at: 'in'; email: string; access: Access }
-  | { at: 'viewer'; email: string; data: PublicData | null; closed?: boolean; gymStaff?: boolean };
+  | { at: 'viewer'; email: string; data: PublicData | null; closed?: boolean; gymStaff?: boolean; crewOpen?: boolean };
 
 function Door({ children }: { children: ReactNode }) {
   const hour = new Date().getHours();
@@ -57,8 +57,8 @@ export default function CloudGate({ children }: { children: ReactNode }) {
           try {
             const access = await c.loadAccess();
             if (access) return setPhase({ at: 'in', email: user.email, access });
-            const [json, gymStaff] = await Promise.all([c.loadPublic(), c.isGymStaff()]);
-            setPhase({ at: 'viewer', email: user.email, data: json && json !== 'closed' ? readPublicPack(json) : null, closed: json === 'closed', gymStaff });
+            const [json, gymStaff, crewOpen] = await Promise.all([c.loadPublic(), c.isGymStaff(), c.crew.isOpen()]);
+            setPhase({ at: 'viewer', email: user.email, data: json && json !== 'closed' ? readPublicPack(json) : null, closed: json === 'closed', gymStaff, crewOpen });
           } catch (e) {
             setPhase({ at: 'error', message: e instanceof Error ? e.message : String(e) });
           }
@@ -72,9 +72,9 @@ export default function CloudGate({ children }: { children: ReactNode }) {
   }, []);
 
   if (phase.at === 'viewer' && cloud && phase.data) {
-    const { email, data, gymStaff } = phase;
+    const { email, data, gymStaff, crewOpen } = phase;
     return (
-      <AccountContext.Provider value={{ email, isOwner: false, viewer: true, coaches: [], saveCoaches: async () => undefined, pupilView: true, setPupilView: async () => undefined, signOut: cloud.signOut, treadmill: cloud.treadmill, reminders: cloud.reminders, train: cloud.train, gymStaff }}>
+      <AccountContext.Provider value={{ email, isOwner: false, viewer: true, coaches: [], saveCoaches: async () => undefined, pupilView: true, setPupilView: async () => undefined, signOut: cloud.signOut, treadmill: cloud.treadmill, reminders: cloud.reminders, train: cloud.train, crew: cloud.crew, crewOpen, gymStaff }}>
         <DataProvider key={email} storeOverride={new ViewOnlyStore(data.snapshot)} derivedOverride={data.derived}>
           {children}
         </DataProvider>
@@ -102,6 +102,7 @@ export default function CloudGate({ children }: { children: ReactNode }) {
           treadmill: cloud.treadmill,
           train: cloud.train,
           reminders: cloud.reminders,
+          crew: cloud.crew,
         }}
       >
         <DataProvider key={email} storeOverride={cloud.store}>
