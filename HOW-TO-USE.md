@@ -84,6 +84,7 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 3. **Winter Ekiden:** move the paper pin as the coach line says, then **Copy weekly post** for Teams. Project or print the board itself: it shows team numbers only.
 4. **Coach radar:** have a quiet word with anyone listed ("!", quiet for 2 weeks, 4+ sessions, Summit without a pass). Never project or print it.
 5. **Every ~4 weeks:** after the ARM Upgrade Clinic, add Summit passes with `# summit | date` (or on the athlete page). Medical freezes: `# freeze: medical | date` or **Apply freeze…**.
+6. **Holidays:** from a week before each break, every runner's Train page shows **Holiday plan** (week by week, Hakone TV week included) and **Find a run near you** (parkrun, parks, tracks, clubs near the town they type, kept on their phone only). Nothing to set up: it follows the holiday weeks in Settings → White Season.
 
 ## 4d. Winter Coach (pupils' Train page, gym desk, workout cards)
 
