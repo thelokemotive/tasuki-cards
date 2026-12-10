@@ -70,12 +70,14 @@ export interface WhiteReminder {
   slip?: { name: string; now: number; skip: number };
   /** The card to do, e.g. "E2 Hill Pyramid (30 min)". */
   card?: string;
+  /** config.winter.framing: 'readiness' (default) says what a session adds; 'loss' says what slips. */
+  framing?: 'readiness' | 'loss';
 }
 
 /**
  * White Season wording (research pack, habit design): at most one nudge on a chosen day, never at night or in
- * school hours (the schedule), nothing once the week is kept, no nudges after three quiet weeks, and loss shown
- * as information ("set to slip"), never as blame.
+ * school hours (the schedule), nothing once the week is kept, no nudges after three quiet weeks. Readiness
+ * framing (the default) says what the next session adds; loss framing shows the slip as information, never blame.
  */
 function whiteReminder(x: ReminderInput, w: WhiteReminder, tag: string): ReminderMessage | null {
   if (x.slot === 'monday') return null;
@@ -84,6 +86,9 @@ function whiteReminder(x: ReminderInput, w: WhiteReminder, tag: string): Reminde
   const left = w.target - w.sessions;
   const card = w.card ? ` Today's card: ${w.card}.` : '';
   if (w.holiday) return { title: 'Holiday Express?', body: `A 25-minute home card or a run keeps your Winter Form.${card}`, tag, url: './#/train' };
+  if (w.slip && w.slip.skip < w.slip.now && (w.framing ?? 'readiness') === 'readiness') {
+    return { title: `${left === 1 ? 'One session' : `${left} sessions`} to spring-ready`, body: `Your ${w.slip.name} is ${w.slip.now}: ${left === 1 ? 'one more session this week keeps' : 'two sessions this week keep'} it climbing toward the spring trails.${card}`, tag, url: './#/train' };
+  }
   if (w.slip && w.slip.skip < w.slip.now) {
     return { title: `${left === 1 ? 'One session' : `${left} sessions`} keeps your Winter Form`, body: `Your ${w.slip.name} is set to slip from ${w.slip.now} to ${w.slip.skip} without training.${card}`, tag, url: './#/train' };
   }

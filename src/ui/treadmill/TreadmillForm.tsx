@@ -9,6 +9,7 @@ import { formatTime } from '../../engine/format';
 import { addDays } from '../../engine/dates';
 import { averageKmh, checkTreadmillRun, type TreadmillValues } from '../../engine/treadmill/session';
 import type { TreadmillReading } from '../../engine/treadmill/read';
+import { climbFromKcal, DEFAULT_KCAL_MODEL, type Gait } from '../../engine/treadmill/kcal';
 import { readPhoto } from './photo';
 
 export interface TreadmillEntry {
@@ -39,7 +40,8 @@ export function TreadmillForm({ onSubmit, submitLabel, disabled }: { onSubmit: (
   const [preview, setPreview] = useState('');
   const [crop, setCrop] = useState<Uint8Array | undefined>();
   const [readError, setReadError] = useState('');
-  const [f, setF] = useState({ distance: '', time: '', incline: '', speed: '', date: today, effort: 0 });
+  const blank = { distance: '', time: '', incline: '', speed: '', kcal: '', gait: '' as '' | Gait, date: today, effort: 0 };
+  const [f, setF] = useState(blank);
   const [fromPhoto, setFromPhoto] = useState<typeof f | null>(null);
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
@@ -70,8 +72,20 @@ export function TreadmillForm({ onSubmit, submitLabel, disabled }: { onSubmit: (
   };
 
   const tp = f.time.trim() ? parseTime(f.time, { context: 'time', config }) : null;
-  const values: TreadmillValues = { distanceKm: num(f.distance), timeSec: tp?.ok ? tp.sec : undefined, inclinePct: num(f.incline), speedKmh: num(f.speed), effort: f.effort || undefined };
+  const kcal = num(f.kcal);
+  const dist = num(f.distance);
+  const tsec = tp?.ok ? tp.sec : undefined;
+  // The console's incline readout is only its setting at the end; the calories hold the whole hill (kcal.ts).
+  const est =
+    kcal != null && kcal > 0 && Number.isInteger(kcal) && dist && tsec
+      ? climbFromKcal({ kcal, distanceKm: dist, timeSec: tsec, gait: f.gait || undefined, model: config.treadmill.kcal ?? DEFAULT_KCAL_MODEL, maxInclinePct: config.treadmill.maxInclinePct })
+      : null;
+  const values: TreadmillValues = est
+    ? { distanceKm: dist, timeSec: tsec, inclinePct: est.gradePct, inclineFrom: 'kcal', kcal, speedKmh: num(f.speed), effort: f.effort || undefined }
+    : { distanceKm: dist, timeSec: tsec, inclinePct: num(f.incline), inclineFrom: num(f.incline) != null ? 'console' : undefined, speedKmh: num(f.speed), effort: f.effort || undefined };
   const check = checkTreadmillRun(values, f.date, today, config);
+  if (kcal != null && (!Number.isInteger(kcal) || kcal < 1 || kcal > 5000)) check.errors.push('Calories: a whole number, as the console shows it.');
+  if (est) check.flags.push(...est.flags);
   if (!f.effort) check.errors.push('Say how hard it felt.');
   if (tp && !tp.ok) check.errors.unshift(tp.error);
   const edited = !!fromPhoto && (['distance', 'time', 'incline', 'speed'] as const).some((k) => fromPhoto[k] !== f[k]);
@@ -89,7 +103,7 @@ export function TreadmillForm({ onSubmit, submitLabel, disabled }: { onSubmit: (
         flags: check.flags,
         photo: fromPhoto ? crop : undefined,
       });
-      setF({ distance: '', time: '', incline: '', speed: '', date: today, effort: 0 });
+      setF(blank);
       setReading(null);
       setPreview('');
       setCrop(undefined);
@@ -133,7 +147,10 @@ export function TreadmillForm({ onSubmit, submitLabel, disabled }: { onSubmit: (
         <Field label="Time" htmlFor="tm-t" hint={tp?.ok ? `= ${tp.normalized}` : 'min:sec, e.g. 18:30'}>
           <input id="tm-t" className={`input tm-big${tp && !tp.ok ? ' invalid' : ''}`} inputMode="numeric" value={f.time} placeholder="18:30" onChange={(e) => set('time', e.target.value)} />
         </Field>
-        <Field label="Incline (%)" htmlFor="tm-i">
+        <Field label="Calories" htmlFor="tm-k" hint="kcal on the console: this is how the hill is worked out">
+          <input id="tm-k" className="input tm-big" inputMode="numeric" value={f.kcal} placeholder="240" onChange={(e) => set('kcal', e.target.value)} />
+        </Field>
+        <Field label={est ? 'Incline at the end (not needed)' : 'Incline at the end (%)'} htmlFor="tm-i">
           <input id="tm-i" className="input" inputMode="decimal" value={f.incline} placeholder="1.0" onChange={(e) => set('incline', e.target.value)} />
         </Field>
         <Field label="Speed at the end (km/h)" htmlFor="tm-s">
@@ -148,6 +165,38 @@ export function TreadmillForm({ onSubmit, submitLabel, disabled }: { onSubmit: (
           Average {averageKmh(values.distanceKm, values.timeSec).toFixed(1)} km/h · {formatTime(Math.round(values.timeSec / values.distanceKm))} per km
         </p>
       ) : null}
+      {est ? (
+        <div className="tm-climb" data-testid="kcal-climb">
+          <strong>⛰ About {est.climbM} m climbed</strong> · averaging {est.gradePct.toFixed(1)}%
+          {est.highM - est.lowM >= 10 ? (
+            <span className="muted small">
+              {' '}
+              (somewhere {est.lowM}–{est.highM} m)
+            </span>
+          ) : null}
+          <div className="tm-gait" role="radiogroup" aria-label="Walking or running">
+            {(
+              [
+                ['', 'Work it out'],
+                ['walk', 'Mostly walked'],
+                ['mix', 'Walk and run'],
+                ['run', 'Mostly ran'],
+              ] as const
+            ).map(([g, word]) => (
+              <button key={g} role="radio" aria-checked={f.gait === g} className={`btn btn-sm${f.gait === g ? ' btn-primary' : ''}`} onClick={() => set('gait', g)}>
+                {word}
+              </button>
+            ))}
+          </div>
+          <p className="tiny muted" style={{ margin: '4px 0 0' }}>
+            The console's calories add up every minute of hill, so the whole climb comes out of them. Leave the console on Quick Start (no weight typed in).
+          </p>
+        </div>
+      ) : (
+        <p className="tiny muted" style={{ margin: '4px 0 0' }}>
+          Ran uphill? Type the calories too, and the app works out the whole climb, not just the incline at the end.
+        </p>
+      )}
       <div className="field" style={{ marginTop: 12 }}>
         <span className="label">How hard did it feel?</span>
         <div className="tm-effort" role="radiogroup" aria-label="How hard did it feel">

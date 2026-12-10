@@ -22,6 +22,9 @@ export interface TreadmillLog {
   inclinePct?: number;
   speedKmh?: number;
   effort?: number;
+  /** Calories on the console, and whether the incline is the session average worked out from them. */
+  kcal?: number;
+  inclineFrom?: 'console' | 'kcal';
   /** 'photo': read from a photo of the console; 'typed': no usable photo. */
   read: 'photo' | 'typed';
   /** The pupil changed a number the photo gave. */
@@ -33,7 +36,7 @@ export interface TreadmillLog {
   at?: string;
 }
 
-import type { NewTrainLog, TrainLog } from '../../engine/winterCoach/logs';
+import type { NewTrainLog, TrainAnswer, TrainLog, TrainQuestion } from '../../engine/winterCoach/logs';
 
 export type NewTreadmillLog = Omit<TreadmillLog, 'id' | 'uid' | 'email' | 'name' | 'at'>;
 
@@ -53,6 +56,19 @@ export interface TreadmillCloud {
 }
 
 /** Winter Coach training logs (the website's `trainlog` collection). */
+/** The coach's voice note: a minute of audio kept in one document (no paid storage needed). */
+export interface Dispatch {
+  audio: Uint8Array;
+  mime: string;
+  sec: number;
+  /** ISO time it was recorded. */
+  at: string;
+  title?: string;
+}
+
+/** Firestore keeps a document under 1 MiB; a 75-second note at 48 kbit/s is about 450 KB. */
+export const DISPATCH_MAX_BYTES = 700_000;
+
 export interface TrainCloud {
   /** Pupils log their own; gym staff log for anyone (firestore.rules checks which). */
   submit(logs: NewTrainLog[]): Promise<void>;
@@ -60,12 +76,16 @@ export interface TrainCloud {
   mine(): Promise<TrainLog[]>;
   /** Coaches: every waiting log, live. */
   watchAll(cb: (logs: TrainLog[]) => void): () => void;
-  /** Coaches: ask for evidence. */
-  query(id: string, text: string): Promise<void>;
-  /** The sender: answer a query. */
-  reply(id: string, text: string): Promise<void>;
+  /** Coaches: ask for evidence (a preset question; no free text between adults and pupils). */
+  query(id: string, q: TrainQuestion): Promise<void>;
+  /** The sender: answer a query with a preset tap. */
+  answer(id: string, a: TrainAnswer): Promise<void>;
   /** Coaches (saved or turned down) and the sender (withdrawn). */
   remove(id: string): Promise<void>;
+  /** The coach's weekly voice note (Monday Trail Dispatch), or null. Everyone signed in can play it. */
+  dispatch(): Promise<Dispatch | null>;
+  /** Coaches: replace this week's voice note. */
+  saveDispatch(d: Dispatch): Promise<void>;
   /** Head coach: the gym staff list. Others: null. */
   loadStaff(): Promise<string[] | null>;
   saveStaff(emails: string[]): Promise<void>;

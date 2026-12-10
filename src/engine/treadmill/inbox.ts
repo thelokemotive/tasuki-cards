@@ -19,6 +19,8 @@ export interface LogForReview {
   inclinePct?: number;
   speedKmh?: number;
   effort?: number;
+  kcal?: number;
+  inclineFrom?: 'console' | 'kcal';
   read: 'photo' | 'typed';
   edited?: boolean;
   flags?: string[];

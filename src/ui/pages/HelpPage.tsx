@@ -70,7 +70,11 @@ export function HelpPage() {
         <ul>
           <li><Link to="/gym">Gym desk</Link>: credit a card to the runners who did it (coaches here; gym staff on the website, added in the account menu).</li>
           <li><Link to="/cards?sheet=workouts">Workout cards</Link>: the laminated pack, one A4 page per card, gym and no-equipment versions.</li>
-          <li>Logs from runners set to "check each log" wait on <Link to="/">Home</Link>, where you can ask for evidence.</li>
+          <li>Logs from runners set to "check each log" wait on <Link to="/">Home</Link>, where you can ask a preset question (no free-text messages either way).</li>
+          <li><strong>▶ Start guided session</strong> (pupils): timers, beeps, tempo bar, stick figures, partner mode; logs itself at the end.</li>
+          <li><strong>Runs from a watch</strong> (pupils): GPX, TCX, FIT or a zip, including Apple Health's export.zip. Only date, minutes, km and climb are sent.</li>
+          <li><strong>Treadmill hills</strong>: pupils type the console's calories and the app works out the whole climb. Calibrate once in <Link to="/settings?tab=white">Settings → White Season</Link>.</li>
+          <li><Link to="/wall">Gym wall screen</Link>: timer, squad km and story chapter, your dispatch. No names.</li>
         </ul>
       </Panel>
 

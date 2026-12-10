@@ -28,6 +28,9 @@ export interface DoneSession {
   effort?: number;
   minutes?: number;
   hurt?: boolean;
+  /** Run outside: km and metres climbed when known (a watch file). */
+  km?: number;
+  climbM?: number;
 }
 
 export interface Readiness {
@@ -217,7 +220,7 @@ export function suggest(input: PlanInput): Suggestion {
 }
 
 /** The qualities a done session trains (for Winter Form). Paper-sheet entries carry only the card letter. */
-export function sessionQualities(d: Pick<DoneSession, 'workout' | 'card' | 'effort' | 'minutes'>): Quality[] {
+export function sessionQualities(d: Pick<DoneSession, 'workout' | 'card' | 'effort' | 'minutes' | 'km' | 'climbM'>): Quality[] {
   const w = d.workout ? WORKOUTS.find((x) => x.id === d.workout) : undefined;
   if (w) return w.qualities;
   switch (d.card) {
@@ -231,7 +234,8 @@ export function sessionQualities(d: Pick<DoneSession, 'workout' | 'card' | 'effo
     case 'H':
       return ['strength', 'achilles', 'power'];
     case 'R':
-      return (d.minutes ?? 20) >= 20 ? ['vo2', 'lt', 're', 'speed', 'achilles'] : ['re', 'achilles'];
+      // A hilly run (15 m or more of climb per km, e.g. 75 m over 5 km) also loads uphill power.
+      return [...((d.minutes ?? 20) >= 20 ? (['vo2', 'lt', 're', 'speed', 'achilles'] as Quality[]) : (['re', 'achilles'] as Quality[])), ...(d.climbM && d.km && d.climbM / d.km >= 15 ? (['power'] as Quality[]) : [])];
   }
   return QUALITIES;
 }

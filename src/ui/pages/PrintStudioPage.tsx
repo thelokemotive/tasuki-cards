@@ -40,10 +40,10 @@ function WorkoutCardStudio() {
       <div className="no-print stack">
         <PageHeader
           title="Cards & Print Studio"
-          subtitle="Winter Coach workout cards: a cover page and one A4 portrait page per card. Print at 100% with Background graphics, then laminate. Print as many packs as you need."
+          subtitle="Winter Coach workout cards: a cover page, the duty-staff cue card and one A4 portrait page per card. Print at 100% with Background graphics, then laminate. Print as many packs as you need."
           actions={
             <button className="btn btn-primary btn-lg" onClick={() => window.print()} data-testid="print-workouts">
-              Print {WORKOUTS.length + 1} pages
+              Print {WORKOUTS.length + 2} pages
             </button>
           }
         />

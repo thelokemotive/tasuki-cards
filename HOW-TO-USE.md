@@ -92,6 +92,13 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 - **Laminated pack:** Cards & Print → **Workout cards**: print, laminate, leave at the gym desk.
 - **Trust:** everyone's logs are saved automatically. For a runner you want to check, Edit details → **App logs: Check each log**; their logs wait on **Home**, where you can **Ask for evidence**.
 - **Reminders:** the same three opt-in slots, with Winter Coach wording in White Season (never after school-night bedtime, never once the week is kept).
+- **Guided session:** Train → **▶ Start guided session** runs the card on the phone: timers, beeps, a tempo bar for slow lowers, a stick figure per exercise, the video on tap, and partner mode (You go, I go). It logs itself at the end.
+- **Runs from a watch:** Train → **Log a run** → **From a watch or phone**: GPX, TCX, FIT or a zip (Garmin, Coros, Suunto, Polar, Strava, and Apple Watch via an export app or the Health app's export.zip). Only the date, minutes, km and climb are sent, never the route.
+- **Treadmill hills:** pupils type the console's **Calories** with distance and time, and the app works out the whole climb. Calibrate once: Settings → White Season → **Treadmill: climb from calories** (1 km flat on Quick Start, note the calories).
+- **Gym wall:** Gym desk → **🖥 Gym wall screen** on the gym tablet or TV: squad km and story chapter, interval timer (Space), calf-raise tempo bar, your dispatch. No names.
+- **Monday Trail Dispatch:** Home → record 45–60 s for the squad (a script is suggested). Pupils play it with one tap.
+- **Asking about a log:** choose one of the preset questions; pupils answer from a preset list (no free-text messages either way).
+- **Wording:** Settings → White Season → framing. **Readiness** (default) talks about getting ready for spring; **Loss** brings back the frost wording.
 
 ## 5. The fun bits (Yama)
 

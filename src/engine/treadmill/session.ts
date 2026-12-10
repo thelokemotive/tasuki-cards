@@ -16,6 +16,10 @@ export interface TreadmillValues {
   speedKmh?: number;
   /** How hard it felt, 1–10. */
   effort?: number;
+  /** Calories the console showed at the end (Quick Start, no weight typed in). */
+  kcal?: number;
+  /** Where inclinePct came from: the console's last setting, or the session average worked out from calories. */
+  inclineFrom?: 'console' | 'kcal';
 }
 
 /** Climb from the incline: 5 km at 1% is 50 m (distance × incline). */
@@ -68,7 +72,7 @@ export function checkTreadmillRun(v: TreadmillValues, date: ISODate, today: ISOD
 /** One line for the record: "Treadmill 5.000 km in 25:30 at 1.0% (12.0 km/h at the end), effort 6/10". */
 export function treadmillRawInput(v: TreadmillValues, how: string): string {
   const parts = [`Treadmill ${v.distanceKm?.toFixed(3)} km in ${v.timeSec != null ? formatTime(v.timeSec) : '?'}`];
-  if (v.inclinePct != null) parts.push(`at ${v.inclinePct.toFixed(1)}%`);
+  if (v.inclinePct != null) parts.push(v.inclineFrom === 'kcal' ? `averaging ${v.inclinePct.toFixed(1)}% (worked out from ${v.kcal} kcal)` : `at ${v.inclinePct.toFixed(1)}%`);
   if (v.speedKmh != null) parts.push(`(${v.speedKmh.toFixed(1)} km/h at the end)`);
   if (v.effort != null) parts.push(`effort ${v.effort}/10`);
   return `${parts.join(' ')}; ${how}`;

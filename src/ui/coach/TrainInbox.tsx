@@ -8,12 +8,12 @@ import { Panel } from '../components/common';
 import { Link } from '../router';
 import { fullName } from '../../engine/display';
 import { formatShortDate } from '../../engine/dates';
-import { approveTrainLogs, reviewTrainLog, type TrainLog } from '../../engine/winterCoach/logs';
+import { approveTrainLogs, questionText, reviewTrainLog, TRAIN_ANSWERS, TRAIN_QUESTIONS, type TrainLog, type TrainQuestion } from '../../engine/winterCoach/logs';
 import { WORKOUTS } from '../../engine/winterCoach/library';
 
 const label = (log: TrainLog) => {
   const w = log.workout ? WORKOUTS.find((x) => x.id === log.workout) : undefined;
-  return `${log.card === 'R' ? 'Run outside' : w ? `${log.card}${log.tier ?? ''} ${w.title}` : `Card ${log.card}${log.tier ?? ''}`} · ${log.minutes} min · effort ${log.effort}/10${log.km ? ` · ${log.km} km` : ''}${log.bodyweight ? ' · bodyweight' : ''}`;
+  return `${log.card === 'R' ? 'Run outside' : w ? `${log.card}${log.tier ?? ''} ${w.title}` : `Card ${log.card}${log.tier ?? ''}`} · ${log.minutes} min · effort ${log.effort}/10${log.km ? ` · ${log.km} km` : ''}${log.climbM ? ` · ${log.climbM} m climb` : ''}${log.file ? ` · from a ${log.file.toUpperCase()} file` : ''}${log.bodyweight ? ' · bodyweight' : ''}`;
 };
 
 export function TrainInbox() {
@@ -48,9 +48,9 @@ export function TrainInbox() {
     await cloud.remove(log.id);
     toast('Saved.', 'ok');
   };
-  const ask = async (log: TrainLog) => {
-    const text = window.prompt('What would you like them to show? (They see this in the app.)', log.query ?? 'Please show the member of staff on duty, or send a photo of the treadmill screen next time.');
-    if (text) await cloud.query(log.id, text.slice(0, 300));
+  const ask = async (log: TrainLog, q: TrainQuestion) => {
+    await cloud.query(log.id, q);
+    toast('Asked. They answer with one tap in the app.', 'ok');
   };
 
   return (
@@ -82,12 +82,20 @@ export function TrainInbox() {
                 <td className="small">{log.by === 'staff' ? `Gym desk: ${log.name ?? log.email ?? 'staff'}` : log.name ?? log.email ?? 'pupil'}</td>
                 <td className="small">
                   {[...review.warnings, review.athlete?.trust === 'check' ? 'Runner marked “check”.' : ''].filter(Boolean).join(' ')}
-                  {log.query && <div className="tiny">You asked: {log.query}</div>}
-                  {log.reply && <div className="tiny"><strong>They said:</strong> {log.reply}</div>}
+                  {log.query && <div className="tiny">You asked: {questionText(log.query)}</div>}
+                  {log.answer && <div className="tiny"><strong>They answered:</strong> {TRAIN_ANSWERS[log.answer]}</div>}
+                  {!log.answer && log.reply && <div className="tiny"><strong>They said:</strong> {log.reply}</div>}
                 </td>
                 <td className="nowrap">
                   <button className="btn btn-sm btn-primary" onClick={() => approve(log)}>Save</button>{' '}
-                  <button className="btn btn-sm" onClick={() => ask(log)}>Ask for evidence</button>{' '}
+                  <select className="select" style={{ width: 'auto', display: 'inline-block' }} aria-label="Ask for evidence" value="" onChange={(e) => e.target.value && ask(log, e.target.value as TrainQuestion)}>
+                    <option value="">Ask…</option>
+                    {(Object.keys(TRAIN_QUESTIONS) as TrainQuestion[]).map((k) => (
+                      <option key={k} value={k}>
+                        {TRAIN_QUESTIONS[k]}
+                      </option>
+                    ))}
+                  </select>{' '}
                   <button className="btn btn-sm" onClick={() => cloud.remove(log.id)}>Turn down</button>
                 </td>
               </tr>

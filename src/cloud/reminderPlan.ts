@@ -50,6 +50,7 @@ export function whiteReminderInput(d: AthleteDerived, pending: PendingLog[], tod
     daysSinceLast: last ? daysBetween(last, today) : daysBetween(config.winter.season.start, today),
     slip: slip && slip.drop > 0 ? { name: slip.name, now: slip.now, skip: slip.skip } : undefined,
     card: sug.workout ? `${sug.code} ${sug.workout.title} (${sug.workout.minutes} min)` : undefined,
+    framing: config.winter.framing ?? 'readiness',
   };
 }
 

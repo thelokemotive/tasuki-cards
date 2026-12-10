@@ -61,8 +61,13 @@ export interface Derived {
   /** Every counted relay leg on or before asOf, oldest first. */
   surges: SurgeResult[];
   courseRecords: CourseRecord[];
-  /** The Winter Ekiden team board (undefined before White Season starts). */
+  /** The Winter Ekiden team board (undefined before White Season starts). Coach only. */
   ekiden?: TeamEkiden;
+  /**
+   * The squad's Winter Ekiden distance alone (km): the one number pupils, the Train page's chapters and the
+   * gym-wall screen show. No names, no per-runner counts.
+   */
+  teamKm?: number;
 }
 
 function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
@@ -147,7 +152,7 @@ export function deriveAll(snapshot: DataSnapshot, asOf: ISODate, configOverride?
     });
   }
 
-  return { asOf, config, configVersion: config.version, lookup, athletes, surges, courseRecords, ekiden };
+  return { asOf, config, configVersion: config.version, lookup, athletes, surges, courseRecords, ekiden, ...(ekiden ? { teamKm: ekiden.totalKm } : {}) };
 }
 
 export interface RatingChange {

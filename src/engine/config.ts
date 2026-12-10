@@ -370,6 +370,11 @@ export interface Config {
     weeklyCap: number;
     /** Credited sessions on at least this many different dates make a qualifying week. */
     minDaysPerWeek: number;
+    /**
+     * How Winter Form talks to pupils. 'readiness' (default from Dec 2026): Spring Trail Readiness, what the
+     * next session adds, no "cooling" pop-ups. 'loss': the original honest-loss wording (frost, what fades).
+     */
+    framing?: 'readiness' | 'loss';
     /** Self recovery freezes (RF) honoured per half-term. */
     selfRfPerHalfTerm: number;
     /** Consecutive non-qualifying, non-neutral weeks that are frosted (held) before the next one breaks the streak. */
@@ -405,6 +410,11 @@ export interface Config {
      * age-graded like a long run. Shorter sessions keep the streak and count for the km club only.
      */
     feedsEnd: boolean;
+    /**
+     * The school treadmills' calorie constant (see treadmill/kcal.ts), set by the coach's calibration. Missing:
+     * ACSM with a 70 kg Quick Start default.
+     */
+    kcal?: { kg: number; gross: boolean; climbFactor: number; calibratedOn?: string };
     /** Treadmill km club badges: total verified treadmill km. */
     kmMilestones: number[];
     /** A log is flagged (not refused) outside these. */
