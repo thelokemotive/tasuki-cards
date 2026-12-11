@@ -134,6 +134,12 @@ export const LOOPS: Record<string, Loop> = {
     tempo: [2, 1, 2, 0.4],
     prop: [{ x: 34, y: 14, w: 4, h: 80 }],
   },
+  'wall-sit': {
+    a: { ...stand, torso: 0, thigh: 45, shin: -10, thigh2: 45, shin2: -10, arm: 0, fore: 0, arm2: 0, fore2: 0, at: 40 },
+    b: { ...stand, torso: 0, thigh: 80, shin: -5, thigh2: 80, shin2: -5, arm: 0, fore: 0, arm2: 0, fore2: 0, at: 40 },
+    tempo: [2, 4, 2, 1],
+    prop: [{ x: 36, y: 20, w: 4, h: 74 }],
+  },
   bridge: {
     a: { ...stand, torso: -95, thigh: 55, shin: -5, foot: 90, thigh2: 55, shin2: -5, foot2: 90, arm: -80, fore: -95, arm2: -80, fore2: -95, at: 58 },
     b: { ...stand, torso: -115, thigh: 100, shin: 10, foot: 90, thigh2: 100, shin2: 10, foot2: 90, arm: -60, fore: -95, arm2: -60, fore2: -95, at: 60 },

@@ -503,6 +503,15 @@ The coach's steer after Play Mode: pupils will only use the app if it is funny, 
 
 **Silly voices with no recording at all.** Play Mode's spoken cues now have characters: normal, mountain troll, chipmunk, robo-coach and sports announcer (the phone's own voice with pitch and speed bent, and a catchphrase every other cue: "Hrrrm. Rest 30 seconds."). The instruction itself is never changed.
 
+## Knee care and holiday gym (Dec 2026)
+
+The coach asked for a holiday plan for a Y12 runner who cannot go outside where he is spending the break, has a treadmill and a gym, worries about his knees, and wants to build towards longer distances without the impact. Two things in the Winter Coach did not fit: every Engine card opens with pogos and includes jogging, and in a holiday week the plan offered only the home card (H), whose optional extra is a run outside. Code: `kneeSafe`, `KNEE_CARE_*` and the `E-hike` cards in `src/engine/winterCoach/library.ts`, `kneeCare` in `plan.ts`, the two switches on the Train page; tests in `kneeCare.test.ts`.
+
+- **Knee care (a switch on the runner's own phone, off by default).** No hops, jumps or running anywhere: every pogo, snap-down or skater becomes a wall sit (a new exercise; isometric holds are the usual first step for a sore front of the knee), squats and split squats go to a pain-free depth, the warm-up's hops become a short wall sit, and the cards built on jumps and step-downs (A-hills, A-elastic) are left out. Engine sessions are two new no-running cards offered only with Knee care on: **E-hike** (5 × 4 min brisk walk at 10%, 2 min easy between, 38 min) and **E-hike-steady** (22 min steady walk at 8%, 30 min). Steep incline walking was the treadmill report's low-impact aerobic option and is real uphill training for trail running. Bike or cross-trainer versions sit in the bodyweight slot.
+- **The rules shown with the switch and on every suggestion:** holds and incline walking instead of impact; the 24-hour rule (up to 3/10 that settles quickly is fine; stiffer or sorer the next morning means easier); stop and see a doctor or physio for swelling, locking or catching, giving way, night pain or a limp. It is not a diagnosis or a rehab programme, and says so through the existing safety text.
+- **"I have a gym or treadmill this holiday"** (shown in holiday weeks): the plan then treats the week like term for kit, so the gym cards (and the Knee care Engine) are offered; home cards and runs still count. The Y7–Y9 parent check still uses the real holiday week.
+- Knee care cards keep the original card's id, so logs, the Gym Log codes and Winter Form keep working; Winter Form still credits the original card's qualities (a small overstatement of "springs" for a Knee care A card). The setting is on the phone only, like the holiday town: nothing about a runner's knee is sent or stored.
+
 ## Open questions for the coach
 
 1. Surge sanity gate: minimum of 3 legs with a baseline per event and distance (see above). Is that right?

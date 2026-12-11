@@ -89,6 +89,7 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 ## 4d. Winter Coach (pupils' Train page, gym desk, workout cards)
 
 - **Pupils:** website → **Train** (💪). It picks today's card from their level, sport and week, shows their **Winter Form** (how much of each stat they are keeping), runs them through the warm-up, exercises (with demonstration links) and wind-down, then logs it. Holiday runs: **Log a run outside**.
+- **Knee care:** a runner with sore or worrying knees ticks **Knee care: no jumps or running** under today's card on Train. Every card then swaps hops for wall sits, and the Engine sessions become incline walking (no running). In holidays, **I have a gym or treadmill this holiday** gives them the gym cards instead of the home card. Both are kept on their phone only.
 - **Gym staff:** add them in the account menu (top right) → **Gym staff**. They sign in, open **Gym desk**, tick the runners, tap the card they did (the code on the laminated card) and **Credit**.
 - **Laminated pack:** Cards & Print → **Workout cards**: print, laminate, leave at the gym desk.
 - **Trust:** everyone's logs are saved automatically. For a runner you want to check, Edit details → **App logs: Check each log**; their logs wait on **Home**, where you can **Ask for evidence**.

@@ -154,9 +154,9 @@ export function compileSession(w: Workout, o: CompileOptions): PlayStep[] {
   };
 
   if (!o.bare) {
-    WARM_UP.steps.forEach((s, i) => {
+    (w.warmUp ?? WARM_UP.steps).forEach((s, i) => {
       const sec = Math.round((minutesOf(s) ?? 1.5) * 60);
-      push({ phase: 'warm', block: 'Warm-up', title: ['Raise', 'Activate and mobilise', 'Potentiate'][i] ?? 'Warm-up', detail: s.replace(/^[\d½]+\s*min:\s*/, ''), seconds: sec, estSeconds: sec, ex: i === 0 ? 'treadmill' : i === 1 ? 'bridge' : 'pogo' });
+      push({ phase: 'warm', block: 'Warm-up', title: ['Raise', 'Activate and mobilise', 'Potentiate'][i] ?? 'Warm-up', detail: s.replace(/^[\d½]+\s*min:\s*/, ''), seconds: sec, estSeconds: sec, ex: i === 0 ? 'treadmill' : i === 1 ? 'bridge' : w.warmUp ? 'wall-sit' : 'pogo' });
     });
   }
 

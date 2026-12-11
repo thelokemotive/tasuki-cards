@@ -47,7 +47,7 @@ export function WorkoutView({ workout, code, level, bodyweight, easy, onDone, on
           </label>
         </h3>
         <ul className="small">
-          {WARM_UP.steps.map((s) => (
+          {(workout.warmUp ?? WARM_UP.steps).map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ul>
