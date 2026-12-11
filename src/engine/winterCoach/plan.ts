@@ -7,7 +7,7 @@
 // override everything. Load: Foster's monotony (> 2.0) and more than 4 sessions in 7 days → a rest suggestion.
 import type { ISODate } from '../../types';
 import { addDays, daysBetween } from '../dates';
-import { WORKOUTS, type CardLetter, type Level, type Workout } from './library';
+import { KNEE_CARE_RULES, KNEE_CARE_SKIP, kneeSafe, WORKOUTS, type CardLetter, type Level, type Workout } from './library';
 import { QUALITIES, type FormState, type Maturity, type Quality, type Sport } from './form';
 
 export interface PlanAthlete {
@@ -55,6 +55,8 @@ export interface PlanInput {
   form?: FormState;
   weeklyTarget: number;
   weeklyCap: number;
+  /** Knee care (set on the runner's phone): no hops, jumps or running; holds and incline walking instead. */
+  kneeCare?: boolean;
 }
 
 export interface Suggestion {
@@ -122,6 +124,8 @@ function eligible(w: Workout, tier: 1 | 2 | 3, input: PlanInput): boolean {
   if (w.minYear && y < w.minYear) return false;
   if (w.sport && w.sport !== input.sport) return false;
   if (w.needsTreadmill && (input.bodyweightOnly || input.holiday)) return false;
+  if (w.kneeOnly && !input.kneeCare) return false;
+  if (input.kneeCare && ((w.card === 'E' && !w.kneeOnly) || KNEE_CARE_SKIP.has(w.id))) return false;
   if (w.maxPerWeek && input.done.filter((d) => d.workout === w.id && daysBetween(d.date, input.today) < 7).length >= w.maxPerWeek) return false;
   return true;
 }
@@ -200,7 +204,8 @@ export function suggest(input: PlanInput): Suggestion {
   if (family === 'E') {
     const et = engineTier(athlete, tier);
     cands = WORKOUTS.filter((w) => w.card === 'E' && eligible(w, et, input));
-    if (easy) cands = cands.filter((w) => w.id === 'E-base' || w.id === 'E-form').concat(WORKOUTS.filter((w) => w.id === 'E-base'));
+    if (easy && input.kneeCare) cands = WORKOUTS.filter((w) => w.id === 'E-hike-steady');
+    else if (easy) cands = cands.filter((w) => w.id === 'E-base' || w.id === 'E-form').concat(WORKOUTS.filter((w) => w.id === 'E-base'));
     why.push(hadStrength ? 'Strength is done this week; now the engine.' : 'Your aerobic engine fades fastest without running: an incline session keeps it.');
   } else {
     const letters: CardLetter[] = input.holiday ? ['H'] : input.bodyweightOnly ? ['X', 'H'] : input.sport !== 'none' ? ['S'] : maturity === 'pre' ? ['A'] : ['A'];
@@ -212,10 +217,17 @@ export function suggest(input: PlanInput): Suggestion {
     else why.push('Strength and Achilles: the qualities that slip quietly while you are not running.');
     if (tendon < 0.9) why.push(`Your tendon and strength Form is at ${Math.round(tendon * 100)}%: this card brings it back.`);
   }
-  const workout = rotate(cands, done) ?? WORKOUTS.find((w) => w.id === 'X-express');
+  if (input.kneeCare) {
+    why.push(KNEE_CARE_RULES[0], KNEE_CARE_RULES[1]);
+    if (hurt.length) why.push('It hurt recently: stick to the steady climb and the holds until the knee is quiet the next morning. ' + KNEE_CARE_RULES[2]);
+  }
+  const picked = rotate(cands, done) ?? WORKOUTS.find((w) => w.id === 'X-express');
+  const workout = picked && input.kneeCare ? kneeSafe(picked) : picked;
   const t = workout && workout.tiers.includes(tier) ? tier : workout ? (workout.tiers.reduce((a, b) => (Math.abs(b - tier) < Math.abs(a - tier) ? b : a)) as 1 | 2 | 3) : tier;
   if (days < input.weeklyTarget) why.push(`${input.weeklyTarget - days} more session${input.weeklyTarget - days === 1 ? '' : 's'} this week keeps your Winter Shield on.`);
-  const alternatives = WORKOUTS.filter((w) => w.id !== workout?.id && eligible(w, w.tiers.includes(tier) ? tier : w.tiers[0], input)).slice(0, 6);
+  const alternatives = WORKOUTS.filter((w) => w.id !== workout?.id && eligible(w, w.tiers.includes(tier) ? tier : w.tiers[0], input))
+    .slice(0, 6)
+    .map((w) => (input.kneeCare ? kneeSafe(w) : w));
   return { ...base, tier: t, workout, code: workout ? `${workout.card}${t}` : undefined, why, easy, alternatives };
 }
 

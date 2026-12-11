@@ -68,6 +68,7 @@ const SCIENCE: Record<string, string> = {
   nordic: 'Nordics are one of the best-researched ways to protect hamstrings. Lower as slowly as you can.',
   'dead-bug': 'A steady trunk stops energy leaking at every stride: slow and controlled beats fast.',
   'side-plank': 'Side planks hold your pelvis level on one leg: that is what running is, one leg at a time.',
+  'wall-sit': 'Holding still under load strengthens the quads and calms a grumpy knee, with no impact at all.',
   bridge: 'Glutes switched on = less work for your lower back and knees.',
   tibialis: 'The muscle at the front of your shin catches every footstrike. Ski boots rest it all winter; this wakes it up.',
   treadmill: 'Incline running builds the engine with less pounding than flat speed work: hills are speed work in disguise.',

@@ -247,6 +247,17 @@ export const EXERCISES: Exercise[] = [
     guide: NHS_ANKLE_ROM,
   },
   {
+    id: 'wall-sit',
+    name: 'Wall sit (or split-squat hold)',
+    kit: 'A wall; or hold the bottom of a split squat',
+    bodyweight: 'Same',
+    targets: ['strength', 'patellar'],
+    rx: ['3 × 20–30 s, gentle bend', '4 × 30–45 s', '5 × 45 s', '5 × 45–60 s, deeper bend if pain-free'],
+    cues: ['Back flat on the wall, feet a stride out from it.', 'Slide down only as far as stays comfortable (about 60° to start).', 'Knees over your 2nd toes; breathe.'],
+    caution: 'Knee pain above 3/10, or the knee is worse the next morning: hold higher and shorter next time.',
+    guide: NHS_KNEE,
+  },
+  {
     id: 'bridge',
     name: 'Glute bridge (two legs → single leg)',
     kit: 'Mat (dumbbell on the hips optional)',
@@ -334,6 +345,10 @@ export interface Workout {
   /** Youngest year group allowed (e.g. treadmill threshold climbs are for ages 15–18). */
   minYear?: number;
   maxPerWeek?: number;
+  /** Knee care only: offered only when the runner has Knee care switched on (no-running Engine cards). */
+  kneeOnly?: boolean;
+  /** A warm-up that replaces the standard one (Knee care: no hops). */
+  warmUp?: string[];
   /** From the research pack. */
   source: string;
 }
@@ -470,6 +485,50 @@ export const WORKOUTS: Workout[] = [
       },
     ],
     source: 'Incline treadmill session 6 (advanced, competitive)',
+  },
+  // Knee care Engine (Dec 2026): no running and no hops. Steep incline walking keeps the aerobic engine and the
+  // uphill legs a trail runner needs with a fraction of running's impact. Offered only with Knee care on.
+  {
+    id: 'E-hike',
+    card: 'E',
+    tiers: [1, 2, 3],
+    title: 'Knee Care Engine: incline hike intervals',
+    minutes: 38,
+    goal: 'Aerobic engine and uphill legs with no running: brisk walking up a steep belt.',
+    qualities: ['vo2', 'lt', 're'],
+    needsTreadmill: true,
+    kneeOnly: true,
+    blocks: [
+      {
+        title: 'Treadmill (38 min)',
+        minutes: 38,
+        gym: [{ ex: 'treadmill', text: '5 min walk at 1% (4.5–5.0 km/h) · 5 × [4 min brisk walk at 10%, 5.0 km/h + 2 min easy walk at 1%, 4.5 km/h] · 3 min walk at 0%' }],
+        bodyweight: [{ ex: 'treadmill', text: 'Bike or cross-trainer: 5 min easy · 5 × [4 min comfortably hard + 2 min easy] · 3 min easy' }],
+        note: 'Effort 5–6: breathing harder, still able to say a sentence. Hands off the rails: if you need them, lower the incline (start at 6–8%). No jogging on this card.',
+      },
+    ],
+    source: 'Incline treadmill research pack (walking at 8–15%), Knee care version',
+  },
+  {
+    id: 'E-hike-steady',
+    card: 'E',
+    tiers: [1, 2, 3],
+    title: 'Knee Care Engine: steady climb',
+    minutes: 30,
+    goal: 'Easy, steady aerobic time: a long uphill walk you could talk through.',
+    qualities: ['vo2', 're'],
+    needsTreadmill: true,
+    kneeOnly: true,
+    blocks: [
+      {
+        title: 'Treadmill (30 min)',
+        minutes: 30,
+        gym: [{ ex: 'treadmill', text: '5 min walk at 1% (4.5–5.0 km/h) · 22 min steady walk at 8%, 5.0 km/h · 3 min walk at 0%' }],
+        bodyweight: [{ ex: 'treadmill', text: 'Bike or cross-trainer: 25–30 min easy, conversational' }],
+        note: 'Effort 3–4: you can talk in full sentences. Add 2–3 minutes a week only if the knee was quiet the next morning.',
+      },
+    ],
+    source: 'Incline treadmill research pack, Knee care version',
   },
   // ------------------------------------------------------------------ A: Armour (strength and tendons)
   {
@@ -628,4 +687,59 @@ export function itemText(item: WorkoutItem, level: Level, bodyweight: boolean): 
     return { name: bodyweight && item.ex !== 'treadmill' && e.bodyweight !== 'Same' ? `${e.name} (${e.bodyweight})` : e.name, rx: complete ? item.text : `${item.text}: ${levelRx}` };
   }
   return { name: bw, rx: levelRx };
+}
+
+// ------------------------------------------------------------------ Knee care (Dec 2026)
+// For a runner whose knees are sore or who is worried about impact. Not a rehab programme and not a diagnosis:
+// it takes the impact out (no hops, jumps or running) and keeps the strength, so the knee gets stronger, not
+// more fragile. Pain rule: up to 3/10 during that settles quickly is OK; worse the next morning means easier.
+
+/** Hops, jumps and landings: each becomes a wall sit in Knee care. */
+const IMPACT = new Set(['pogo', 'snap-down', 'skater']);
+/** Cards left out in Knee care: step-downs and jumps (A-hills), jump-led elastic work (A-elastic). */
+export const KNEE_CARE_SKIP = new Set(['A-hills', 'A-elastic']);
+/** Exercises done to a pain-free depth in Knee care. */
+const BENT_KNEE = new Set(['squat', 'split-squat']);
+
+export const KNEE_CARE_WARM_UP = [
+  '1½ min: brisk walk or easy bike until you breathe a bit harder.',
+  '2 min: ankle rocks (8 each side), glute bridges (8), leg swings (8 each side), straight-leg raises (5 each side).',
+  '1½ min: a 20 s wall sit at a gentle bend, and one light practice set of your first exercise.',
+];
+
+/** The Knee care rules, shown with the switch and on every Knee care suggestion. */
+export const KNEE_CARE_RULES = [
+  'No hops, jumps or running: holds and incline walking instead. You still get stronger, which is what protects knees.',
+  'The 24-hour rule: a little discomfort (up to 3 out of 10) is OK if it settles quickly. If the knee is stiffer or sorer the next morning, make the next session easier.',
+  'Stop and see a doctor or physio if the knee swells, locks or catches, gives way, hurts at night, or makes you limp.',
+];
+
+/** A workout with the impact taken out (no-op for the Knee care Engine cards). */
+export function kneeSafe(w: Workout): Workout {
+  if (w.kneeOnly) return w;
+  const swap = (items: WorkoutItem[]): WorkoutItem[] => {
+    const out: WorkoutItem[] = [];
+    for (const it of items) {
+      if (IMPACT.has(it.ex)) {
+        if (out[out.length - 1]?.ex !== 'wall-sit') out.push({ ex: 'wall-sit' });
+      } else if (BENT_KNEE.has(it.ex)) {
+        out.push({ ex: it.ex, text: it.text ? `${it.text} (pain-free depth only)` : 'To a pain-free depth (a high box is fine)' });
+      } else out.push(it);
+    }
+    return out;
+  };
+  const blocks = w.blocks
+    .filter((b) => b.minutes > 0 || !b.gym.some((it) => it.ex === 'treadmill'))
+    .map((b) => {
+      const allImpact = b.gym.every((it) => IMPACT.has(it.ex));
+      const changed = b.gym.some((it) => IMPACT.has(it.ex));
+      return {
+        ...b,
+        title: allImpact ? 'Knee armour holds' : b.title,
+        gym: swap(b.gym),
+        ...(b.bodyweight ? { bodyweight: swap(b.bodyweight) } : {}),
+        ...(changed ? { note: 'Knee care: a wall sit instead of hops. Pain-free depth only.' } : {}),
+      };
+    });
+  return { ...w, title: `${w.title} (Knee care)`, blocks, qualities: w.qualities.filter((q) => q !== 'power'), warmUp: KNEE_CARE_WARM_UP };
 }

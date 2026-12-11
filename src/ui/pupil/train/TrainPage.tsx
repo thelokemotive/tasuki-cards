@@ -21,7 +21,7 @@ import { addDays, formatShortDate } from '../../../engine/dates';
 import { formToday, isHolidayWeek, type StatForm } from '../../../engine/winterCoach/athlete';
 import { maturityOf, QUALITIES, QUALITY_LABEL, type Sport } from '../../../engine/winterCoach/form';
 import { suggest, trainingLevel, type DoneSession, type Readiness } from '../../../engine/winterCoach/plan';
-import { WORKOUTS, type Level, type Workout } from '../../../engine/winterCoach/library';
+import { KNEE_CARE_RULES, kneeSafe, WORKOUTS, type Level, type Workout } from '../../../engine/winterCoach/library';
 import { checkTrainLog, questionText, trainLogPerformance, TRAIN_ANSWERS, type NewTrainLog, type TrainAnswer, type TrainLog } from '../../../engine/winterCoach/logs';
 import { chapterAt, trailCraft, type CraftEvents } from '../../../engine/winterCoach/story';
 import { WorkoutView } from './WorkoutView';
@@ -144,7 +144,7 @@ export function TrainPage() {
   const [picking, setPicking] = useState(false);
   const d = me ? derived.athletes.get(me) : undefined;
   const readinessFraming = (config.winter.framing ?? 'readiness') === 'readiness';
-  const prefs = useMemo(() => readJson(prefsRaw, { sport: undefined as Sport | undefined, bodyweight: false }), [prefsRaw]);
+  const prefs = useMemo(() => readJson(prefsRaw, { sport: undefined as Sport | undefined, bodyweight: false, kneeCare: false, gymAtHome: false }), [prefsRaw]);
   const readiness: Readiness | undefined = useMemo(() => (readyRaw ? readJson<Readiness>(readyRaw, { sleptWell: true, soreness: 1, exams: false }) : undefined), [readyRaw]);
   const events: CraftEvents = useMemo(() => readJson<CraftEvents>(craftRaw, {}), [craftRaw]);
   const bump = (k: keyof CraftEvents) => setCraftRaw(JSON.stringify({ ...events, [k]: (events[k] ?? 0) + 1 }));
@@ -212,9 +212,11 @@ export function TrainPage() {
   const maturity = d.form.maturity ?? maturityOf(a.yearGroup, a.sex);
   const plates = { ankle: d.ratings.arm.ankle, calf: d.ratings.arm.calf, control: d.ratings.arm.control };
   const planAthlete = { yearGroup: a.yearGroup, sex: a.sex, summitPass: !!a.summitPass, plates, fiveKSec: d.prediction?.predictedSec };
-  const holiday = isHolidayWeek(today, config);
+  const holidayWeek = isHolidayWeek(today, config);
+  // A runner with a gym or treadmill where they spend the holiday gets the gym cards, not the home ones.
+  const holiday = holidayWeek && !prefs.gymAtHome;
   const done = [...d.form.done, ...pendingDone.filter((p) => p.date > d.form!.asOf)];
-  const sug = suggest({ athlete: planAthlete, maturity, sport, today, done, readiness, bodyweightOnly: prefs.bodyweight, holiday, form: view.state, weeklyTarget: config.winter.minDaysPerWeek, weeklyCap: config.winter.weeklyCap });
+  const sug = suggest({ athlete: planAthlete, maturity, sport, today, done, readiness, bodyweightOnly: prefs.bodyweight, holiday, form: view.state, weeklyTarget: config.winter.minDaysPerWeek, weeklyCap: config.winter.weeklyCap, kneeCare: prefs.kneeCare });
   const { level } = trainingLevel(planAthlete, maturity);
   const savePrefs = (p: Partial<typeof prefs>) => setPrefsRaw(JSON.stringify({ ...prefs, ...p }));
   const weekDays = sug.doneThisWeek;
@@ -238,7 +240,7 @@ export function TrainPage() {
         bodyweight={prefs.bodyweight || holiday}
         easy={sug.easy}
         chapter={chapter?.chapter}
-        parentCheck={holiday && young}
+        parentCheck={holidayWeek && young}
         onExit={() => setPlaying(null)}
         onLog={(r) => {
           if (!r.partial) bump('playFinished');
@@ -313,7 +315,7 @@ export function TrainPage() {
         <div>
           <h1 className="tr-hello">Hi {a.preferredName || displayName(a)}</h1>
           <div className="small muted">
-            {holiday ? 'Holiday week: home cards and runs count.' : 'Two sessions on different days this week keep your Winter Shield on.'}{' '}
+            {holidayWeek ? (prefs.gymAtHome ? 'Holiday week: gym cards, home cards and runs all count.' : 'Holiday week: home cards and runs count.') : 'Two sessions on different days this week keep your Winter Shield on.'}{' '}
             <button className="linkish" onClick={() => setTutorialSeen(null)}>
               How it works
             </button>{' '}
@@ -381,7 +383,7 @@ export function TrainPage() {
         <details className="tr-more">
           <summary>Choose a different card</summary>
           <div className="tc-pick">
-            {[...sug.alternatives, ...WORKOUTS.filter((w) => w.card === 'H' && !sug.alternatives.includes(w))].map((w) => (
+            {[...sug.alternatives, ...WORKOUTS.filter((w) => w.card === 'H' && !sug.alternatives.some((x) => x.id === w.id)).map((w) => (prefs.kneeCare ? kneeSafe(w) : w))].map((w) => (
               <button key={w.id} className="btn" onClick={() => setPlaying({ workout: w, tier: w.tiers.includes(sug.tier) ? sug.tier : w.tiers[0] })}>
                 <strong>{w.card}</strong> {w.title}
               </button>
@@ -400,7 +402,22 @@ export function TrainPage() {
           <label className="check">
             <input type="checkbox" checked={prefs.bodyweight} onChange={(e) => savePrefs({ bodyweight: e.target.checked })} /> No equipment (bodyweight only)
           </label>
+          {holidayWeek && (
+            <label className="check">
+              <input type="checkbox" checked={prefs.gymAtHome} onChange={(e) => savePrefs({ gymAtHome: e.target.checked })} data-testid="gym-at-home" /> I have a gym or treadmill this holiday
+            </label>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={prefs.kneeCare} onChange={(e) => savePrefs({ kneeCare: e.target.checked })} data-testid="knee-care" /> Knee care: no jumps or running
+          </label>
         </div>
+        {prefs.kneeCare && (
+          <ul className="small muted" data-testid="knee-care-rules">
+            {KNEE_CARE_RULES.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       {logging ? (
