@@ -29,6 +29,8 @@ import { PlayMode, type PlayResult } from './PlayMode';
 import { RunUpload, type PickedRun } from './RunUpload';
 import { DispatchPill } from './Dispatch';
 import { HolidayCoach } from './HolidayCoach';
+import { FeelPicker, FieldTestBox, useSendFeedback } from '../../feedback/FeedbackBits';
+import type { Feel } from '../../../engine/feedback';
 import { balanceChecksApart, SkillChecks, type CheckResult } from './SkillChecks';
 
 const STAT_NAME: Record<string, string> = { END: 'Endurance', SPD: 'Speed', CLB: 'Climbing', DSC: 'Descending', ARM: 'Armour' };
@@ -149,6 +151,7 @@ export function TrainPage() {
   const events: CraftEvents = useMemo(() => readJson<CraftEvents>(craftRaw, {}), [craftRaw]);
   const bump = (k: keyof CraftEvents) => setCraftRaw(JSON.stringify({ ...events, [k]: (events[k] ?? 0) + 1 }));
   const send = account?.viewer && !account.preview ? account.train : undefined;
+  const feedback = useSendFeedback();
 
   useEffect(() => {
     if (send) send.mine().then(setPending, () => setPending([]));
@@ -290,8 +293,10 @@ export function TrainPage() {
       const km = derived.teamKm != null && config.winter.kmPerSession ? ` The squad’s tasuki moves on ${config.winter.kmPerSession} km.` : '';
       setMoment({ kind: 'up', text: (gain.length ? `Logged! This session adds ${gain.map((s) => `${s.stat} +${s.keep - s.skip}`).join(', ')} to your spring readiness.` : 'Logged! Your spring readiness is holding.') + km });
       if (log.hurt) toast('Thanks for saying. Rest it, and the coach will check in. Sharp or pinpoint bone pain: no running or jumping until you have spoken to the coach.', 'ok');
+      return true;
     } catch (e) {
       toast(`Not sent: ${e instanceof Error ? e.message : String(e)}`, 'err');
+      return false;
     }
   };
 
@@ -437,8 +442,8 @@ export function TrainPage() {
             run={!!logging.run}
             fixed={!!logging.file}
             onCancel={() => setLogging(null)}
-            onSend={(f) =>
-              submit({
+            onSend={async (f) => {
+              const sent = await submit({
                 athleteId: a.id,
                 date: f.date,
                 kind: logging.run ? 'run' : 'gym',
@@ -453,8 +458,12 @@ export function TrainPage() {
                 ...((prefs.bodyweight || holiday) && !logging.run ? { bodyweight: true } : {}),
                 sport,
                 by: 'pupil',
-              })
-            }
+              });
+              if (sent && (f.feel || f.note?.trim()))
+                feedback
+                  .send({ kind: 'workout', athleteId: a.id, card: logging.run ? 'R' : `${logging.workout!.card}${logging.tier ?? ''}`, ...(logging.run ? {} : { workout: logging.workout!.id }), ...(f.feel ? { feel: f.feel } : {}), hurt: f.hurt, note: f.note })
+                  .catch(() => toast('Your session is logged; the note did not send.', 'err'));
+            }}
           />
         </Panel>
       ) : (
@@ -571,6 +580,8 @@ export function TrainPage() {
           ))}
         </Panel>
       )}
+
+      <FieldTestBox athleteId={a.id} />
     </div>
   );
 }
@@ -608,13 +619,15 @@ function ReadinessForm({ onSave }: { onSave: (r: Readiness) => void }) {
   );
 }
 
-function LogForm(props: { today: string; minutes: number; date?: string; km?: number; effort?: number; hurt?: boolean; run: boolean; fixed?: boolean; onSend: (f: { date: string; minutes: number; effort: number; hurt: boolean; km?: number }) => void; onCancel: () => void }) {
+function LogForm(props: { today: string; minutes: number; date?: string; km?: number; effort?: number; hurt?: boolean; run: boolean; fixed?: boolean; onSend: (f: { date: string; minutes: number; effort: number; hurt: boolean; km?: number; feel?: Feel; note?: string }) => void; onCancel: () => void }) {
   const { today, run, fixed, onSend, onCancel } = props;
   const [date, setDate] = useState(props.date ?? today);
   const [mins, setMins] = useState(String(props.minutes));
   const [effort, setEffort] = useState<number | null>(props.effort ?? null);
   const [hurt, setHurt] = useState<boolean | null>(props.hurt ?? null);
   const [km, setKm] = useState(props.km ? String(props.km) : '');
+  const [feel, setFeel] = useState<Feel | null>(null);
+  const [note, setNote] = useState('');
   const faces = ['0 rest', '1–2 very easy', '3–4 easy', '5–6 somewhat hard', '7–8 hard', '9–10 flat out'];
   const values = [0, 2, 4, 6, 8, 10];
   return (
@@ -652,11 +665,12 @@ function LogForm(props: { today: string; minutes: number; date?: string; km?: nu
         </button>
       </div>
       {hurt && <p className="small tw-caution">Rest it and tell a parent or the member of staff. The coach will check in. Pinpoint bone pain, or pain below the kneecap or at the back of the heel above 2/10: no running or jumping until you have spoken to the coach.</p>}
+      <FeelPicker feel={feel} onFeel={setFeel} note={note} onNote={setNote} />
       <div className="row">
         <button className="btn" onClick={onCancel}>
           Cancel
         </button>
-        <button className="btn btn-accent" disabled={effort == null || hurt == null || !(Number(mins) > 0)} onClick={() => onSend({ date, minutes: Math.round(Number(mins)), effort: effort!, hurt: !!hurt, ...(Number(km) > 0 ? { km: Number(km) } : {}) })} data-testid="send-log">
+        <button className="btn btn-accent" disabled={effort == null || hurt == null || !(Number(mins) > 0)} onClick={() => onSend({ date, minutes: Math.round(Number(mins)), effort: effort!, hurt: !!hurt, ...(Number(km) > 0 ? { km: Number(km) } : {}), ...(feel ? { feel } : {}), ...(note.trim() ? { note } : {}) })} data-testid="send-log">
           Send
         </button>
       </div>
