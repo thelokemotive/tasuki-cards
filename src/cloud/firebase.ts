@@ -27,9 +27,10 @@ import type { AppMeta, Calendar, DataSnapshot } from '../types';
 import { emptySnapshot, type Store, type TableMap, type TableName } from '../store/Store';
 import type { Changes } from '../store/changes';
 import { changesToPatches, docsToSnapshot, META_DOC, snapshotToDocs } from './codec';
-import { SCHOOL_TENANT, type CheerRec, type CrewClaim, type CrewCloud, type NudgeRec, type RemindersCloud, type TrainCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
+import { SCHOOL_TENANT, type CheerRec, type CrewClaim, type CrewCloud, type NudgeRec, type RemindersCloud, type FeedbackCloud, type TrainCloud, type TreadmillCloud, type TreadmillLog } from '../ui/cloud/account';
 import { cheerId, CREW_LIMITS, nudgeId } from '../engine/crew';
 import type { TrainLog } from '../engine/winterCoach/logs';
+import type { Feedback } from '../engine/feedback';
 
 const SQUAD = 'squad';
 const PUBLIC = 'public';
@@ -37,6 +38,8 @@ const PUBLIC = 'public';
 const INBOX = 'inbox';
 /** Winter Coach training logs from pupils and gym staff (firestore.rules checks every field). */
 const TRAINLOG = 'trainlog';
+/** One-way pupil feedback (firestore.rules checks every field; only coaches read it). */
+const FEEDBACK = 'feedback';
 /** Pupils' phones that asked for trail reminders (firestore.rules checks every field). */
 const REMINDERS = 'reminders';
 /** Crew (firestore.rules checks every field): each pupil's follows, their coach-confirmed card, cheers and nudges. */
@@ -75,6 +78,7 @@ export interface Cloud {
   treadmill: TreadmillCloud;
   reminders: RemindersCloud;
   train: TrainCloud;
+  feedback: FeedbackCloud;
   crew: CrewCloud;
   /** Whether this account is on the gym staff list (it can read the list only if it is on it). */
   isGymStaff(): Promise<boolean>;
@@ -272,6 +276,32 @@ export async function connect(): Promise<Cloud> {
       } catch {
         return false;
       }
+    },
+    feedback: {
+      async submit(f) {
+        const u = auth.currentUser;
+        if (!u) throw new Error('not signed in');
+        const claims = (await u.getIdTokenResult()).claims;
+        const data: Record<string, unknown> = { ...f, uid: u.uid, at: serverTimestamp() };
+        if (typeof claims.email === 'string') data.email = claims.email;
+        if (typeof claims.name === 'string') data.name = claims.name;
+        for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
+        await setDoc(doc(db, FEEDBACK, `${u.uid}_${Date.now()}`), data);
+      },
+      watchAll(cb) {
+        return onSnapshot(
+          collection(db, FEEDBACK),
+          (snap) =>
+            cb(
+              snap.docs.map((d) => {
+                const { at, ...rest } = d.data();
+                return { ...(rest as Omit<Feedback, 'id' | 'at'>), id: d.id, ...(at instanceof Timestamp ? { at: at.toDate().toISOString() } : {}) };
+              }),
+            ),
+          () => cb([]),
+        );
+      },
+      remove: (id) => deleteDoc(doc(db, FEEDBACK, id)),
     },
     train: {
       async submit(logs) {

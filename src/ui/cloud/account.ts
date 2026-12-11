@@ -1,4 +1,5 @@
 // Who is signed in on the website (null in the offline single file). Kept free of Firebase imports.
+import type { Feedback, NewFeedback } from '../../engine/feedback';
 import { createContext, useContext } from 'react';
 
 export const SCHOOL_DOMAIN = 'harrowappi.jp';
@@ -69,6 +70,14 @@ export interface Dispatch {
 
 /** Firestore keeps a document under 1 MiB; a 75-second note at 48 kbit/s is about 450 KB. */
 export const DISPATCH_MAX_BYTES = 700_000;
+
+/** Pupil feedback, one way (see src/engine/feedback.ts): pupils send, only coaches read and delete. */
+export interface FeedbackCloud {
+  submit(f: NewFeedback): Promise<void>;
+  /** Coaches: every item, live. */
+  watchAll(cb: (items: Feedback[]) => void): () => void;
+  remove(id: string): Promise<void>;
+}
 
 export interface TrainCloud {
   /** Pupils log their own; gym staff log for anyone (firestore.rules checks which). */
@@ -196,6 +205,8 @@ export interface Account {
   reminders?: RemindersCloud;
   /** Winter Coach training logs (the website only). */
   train?: TrainCloud;
+  /** One-way pupil feedback (the website only). */
+  feedback?: FeedbackCloud;
   /** Crew: following, cheers and nudges (the website only; off until the head coach switches it on). */
   crew?: CrewCloud;
   /** Whether Crew was open when this pupil signed in (shows it in the menu). */

@@ -74,7 +74,7 @@ export default function CloudGate({ children }: { children: ReactNode }) {
   if (phase.at === 'viewer' && cloud && phase.data) {
     const { email, data, gymStaff, crewOpen } = phase;
     return (
-      <AccountContext.Provider value={{ email, isOwner: false, viewer: true, coaches: [], saveCoaches: async () => undefined, pupilView: true, setPupilView: async () => undefined, signOut: cloud.signOut, treadmill: cloud.treadmill, reminders: cloud.reminders, train: cloud.train, crew: cloud.crew, crewOpen, gymStaff }}>
+      <AccountContext.Provider value={{ email, isOwner: false, viewer: true, coaches: [], saveCoaches: async () => undefined, pupilView: true, setPupilView: async () => undefined, signOut: cloud.signOut, treadmill: cloud.treadmill, reminders: cloud.reminders, train: cloud.train, feedback: cloud.feedback, crew: cloud.crew, crewOpen, gymStaff }}>
         <DataProvider key={email} storeOverride={new ViewOnlyStore(data.snapshot)} derivedOverride={data.derived}>
           {children}
         </DataProvider>
@@ -101,6 +101,7 @@ export default function CloudGate({ children }: { children: ReactNode }) {
           signOut: cloud.signOut,
           treadmill: cloud.treadmill,
           train: cloud.train,
+          feedback: cloud.feedback,
           reminders: cloud.reminders,
           crew: cloud.crew,
         }}

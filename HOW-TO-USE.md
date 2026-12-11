@@ -85,6 +85,8 @@ Top-ups never change a rating, a PB or the 5K prediction (treadmills are not cal
 4. **Coach radar:** have a quiet word with anyone listed ("!", quiet for 2 weeks, 4+ sessions, Summit without a pass). Never project or print it.
 5. **Every ~4 weeks:** after the ARM Upgrade Clinic, add Summit passes with `# summit | date` (or on the athlete page). Medical freezes: `# freeze: medical | date` or **Apply freeze…**.
 6. **Holidays:** from a week before each break, every runner's Train page shows **Holiday plan** (week by week, Hakone TV week included) and **Find a run near you** (parkrun, parks, tracks, clubs near the town they type, kept on their phone only). Nothing to set up: it follows the holiday weeks in Settings → White Season.
+7. **Pupil feedback:** menu → **Pupil feedback** once a week: how each workout felt, and the v1 field-test notes. One way: there is no reply button.
+8. **Emailing the squad:** Roster → **Email list**, paste the school's list once and **Save**. Then tick runners (or Select all) and **Copy for Outlook (BCC)**. Paste into BCC, not To.
 
 ## 4d. Winter Coach (pupils' Train page, gym desk, workout cards)
 

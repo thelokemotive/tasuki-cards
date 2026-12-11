@@ -512,6 +512,15 @@ The coach asked for a holiday plan for a Y12 runner who cannot go outside where 
 - **"I have a gym or treadmill this holiday"** (shown in holiday weeks): the plan then treats the week like term for kit, so the gym cards (and the Knee care Engine) are offered; home cards and runs still count. The Y7–Y9 parent check still uses the real holiday week.
 - Knee care cards keep the original card's id, so logs, the Gym Log codes and Winter Form keep working; Winter Form still credits the original card's qualities (a small overstatement of "springs" for a Knee care A card). The setting is on the phone only, like the holiday town: nothing about a runner's knee is sent or stored.
 
+## Pupil feedback and the squad email list (Dec 2026)
+
+The coach asked for pupils to give direct feedback on the app and on each workout, with open text boxes (one way: he does not reply), plus too easy / too hard buttons; and for an easy way to email the squad.
+
+- **Feedback** (`src/engine/feedback.ts`, `src/ui/feedback/`, `src/ui/pages/FeedbackPage.tsx`, Firestore `feedback`). After a session, the log form adds feel chips (Too easy, Just right, Tough, Too hard, Couldn't finish) and an optional 240-character note, below the "Did anything hurt?" question so pain is never folded into "too hard". The note is sent after the log, only if something was chosen or written. The Train page has a "Built with the squad: v1 field test" box (category chips and three 280-character boxes: works, broken, would love). Each item carries the card, the app version (build date) and a device line (system, browser, screen size), never a location.
+- **One way, by rule.** Pupils can create feedback; only coaches can read or delete it; nobody can update it; there is no reply field (14 new rule checks, 160 in all, pass on the emulator). The coach decided open text is acceptable because it is one way; the notice under every box says it is not checked live and points to a parent or school for help. It is not anonymous and says so. The safeguarding note is updated.
+- **Coach page:** Pupil feedback (menu), last 7 days or everything: how each workout felt (counts per feel), then the notes and reports with name, date, card and device, and Delete. No reply button. The offline file says feedback arrives on the website.
+- **Email list** (`src/engine/emails.ts`, Roster → Email list). Paste anything holding addresses (Outlook lists, one per line, or a table from the school system); confident name matches only (a runner matched by two addresses, or a fuzzy name, is listed for the coach). From a table row only the "Family, Given" cell and the address are read: dates of birth and phone numbers are never read or kept. Saved as `Athlete.email` (coach-only, dropped from the pupils' copy; tested). Roster rows get tick boxes, Select all (of what is shown) and **Copy for Outlook (BCC)**, which joins the ticked runners' addresses with "; " (the school sign-in their logs came from is used when no email is saved).
+
 ## Open questions for the coach
 
 1. Surge sanity gate: minimum of 3 legs with a baseline per event and distance (see above). Is that right?

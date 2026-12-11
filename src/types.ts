@@ -63,6 +63,8 @@ export interface Athlete {
    * a different account for this card is flagged. Never published.
    */
   schoolAccounts?: string[];
+  /** Coach-only: the runner's school email, for the squad email list (Roster → Email list). Never published. */
+  email?: string;
   house?: string;
   /** Coach-only: standing height in cm (to check ARM levels for a size bias). Never on cards, boards or the pupil copy. */
   heightCm?: number;

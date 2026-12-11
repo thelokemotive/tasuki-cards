@@ -166,6 +166,40 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
           && request.resource.data.answer in ['staff', 'parent', 'outside', 'date']);
     }
+    // Pupil feedback (one way: "v1 field testers"). A pupil tells the coach how a workout felt and what works or
+    // breaks in the app. Nothing is ever sent back: only coaches can read it, nobody can change it, and there is
+    // no reply field, so it is not a conversation. Notes are short (240/280 characters); the device line is
+    // browser, system and screen size only. Not anonymous: the sign-in's own uid, email and name.
+    function shortText(d, k, max) {
+      return !(k in d) || (d[k] is string && d[k].size() > 0 && d[k].size() <= max);
+    }
+    function validFeedback(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'email', 'name', 'athleteId', 'kind', 'card', 'workout', 'feel', 'hurt', 'note', 'category', 'works', 'broken', 'wish', 'appVersion', 'device', 'at'])
+        && d.keys().hasAll(['uid', 'kind', 'appVersion', 'device', 'at'])
+        && d.uid == request.auth.uid
+        && id.matches('^' + request.auth.uid + '_[0-9]{13}$')
+        && (!('email' in d) || d.email == request.auth.token.email)
+        && (!('name' in d) || d.name == request.auth.token.name)
+        && shortText(d, 'athleteId', 64)
+        && d.kind in ['workout', 'app']
+        && shortText(d, 'card', 4)
+        && shortText(d, 'workout', 64)
+        && (!('feel' in d) || d.feel in ['too_easy', 'just_right', 'tough', 'too_hard', 'not_finished'])
+        && (!('hurt' in d) || d.hurt is bool)
+        && shortText(d, 'note', 240)
+        && (!('category' in d) || d.category in ['music_chime', 'timer', 'figure', 'login', 'workout', 'idea'])
+        && shortText(d, 'works', 280)
+        && shortText(d, 'broken', 280)
+        && shortText(d, 'wish', 280)
+        && d.appVersion is string && d.appVersion.size() <= 40
+        && d.device is string && d.device.size() <= 120
+        && d.at == request.time;
+    }
+    match /feedback/{id} {
+      allow create: if member() && pupilViewOpen() && validFeedback(id);
+      allow read, delete: if coach();
+    }
     // Crew (follow runners, preset cheers and nudges): off until the head coach switches it on
     // (public/settings.crew). There is no free text anywhere: cheers and nudges are picked from fixed lists, so
     // pupils still cannot message each other. A pupil's cheers and nudges carry the name of the card they are

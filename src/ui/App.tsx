@@ -28,6 +28,7 @@ import { ScenesPage } from './pages/ScenesPage';
 import { WinterPage } from './pages/WinterPage';
 import { EkidenPage } from './pages/EkidenPage';
 import { RadarPage } from './pages/RadarPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 import { GymDeskPage } from './pages/GymDeskPage';
 import { TrainPage } from './pupil/train/TrainPage';
 import { ArmouryPage } from './pages/ArmouryPage';
@@ -65,6 +66,7 @@ const NAV: (NavItem | 'sep')[] = [
   { page: 'winter', to: '/winter', label: 'Winter Mode', icon: '❄' },
   { page: 'ekiden', to: '/ekiden', label: 'Winter Ekiden', icon: '🎌' },
   { page: 'radar', to: '/radar', label: 'Coach radar', icon: '◎' },
+  { page: 'feedback', to: '/feedback', label: 'Pupil feedback', icon: '✉' },
   { page: 'gym', to: '/gym', label: 'Gym desk', icon: '🏋' },
   { page: 'train', to: '/train', label: 'Train (pupil view)', icon: '💪' },
   'sep',
@@ -91,6 +93,7 @@ const TITLES: Record<string, string> = {
   help: 'Help',
   ekiden: 'Winter Ekiden',
   radar: 'Coach radar',
+  feedback: 'Pupil feedback',
   gym: 'Gym desk',
   train: 'Train',
 };
@@ -183,6 +186,8 @@ function renderPage(route: Route): ReactNode {
       return <EkidenPage />;
     case 'radar':
       return <RadarPage />;
+    case 'feedback':
+      return <FeedbackPage />;
     case 'gym':
       return <GymDeskPage />;
     case 'train':

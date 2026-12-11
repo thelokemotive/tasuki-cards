@@ -9,6 +9,9 @@ import { searchAthletes } from '../components/AthletePicker';
 import { RosterImport } from './RosterImport';
 import { Link } from '../router';
 import { displayName, fullName } from '../../engine/display';
+import { athleteEmail, outlookLine } from '../../engine/emails';
+import { useToast } from '../components/Toast';
+import { EmailImport } from './EmailList';
 
 export function RosterPage() {
   const { snapshot, fullSnapshot, derived } = useData();
@@ -19,6 +22,9 @@ export function RosterPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Athlete | null>(null);
   const [importing, setImporting] = useState(false);
+  const [emailing, setEmailing] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const toast = useToast();
 
   const list = useMemo(() => {
     let xs = snapshot.athletes.filter((a) => (showInactive || a.active) && (!year || a.yearGroup === year));
@@ -42,9 +48,13 @@ export function RosterPage() {
             <button className="btn" onClick={() => setEditing(make())}>
               Add athlete
             </button>
+            <button className="btn" onClick={() => setEmailing(true)} data-testid="email-list">
+              Email list
+            </button>
           </>
         }
       />
+      {emailing && <EmailImport onClose={() => setEmailing(false)} />}
       {snapshot.athletes.length === 0 ? (
         <Panel>
           <Empty title="No athletes yet">
@@ -68,10 +78,50 @@ export function RosterPage() {
               <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Show inactive
             </label>
           </div>
+          {(() => {
+            const chosen = snapshot.athletes.filter((a) => picked.has(a.id));
+            const line = outlookLine(chosen.map(athleteEmail));
+            const missing = chosen.filter((a) => !athleteEmail(a)).length;
+            return (
+              <div className="row small" style={{ marginBottom: 8 }} data-testid="email-bar">
+                <strong>{picked.size} ticked</strong>
+                <button
+                  className="btn btn-sm btn-primary"
+                  disabled={!line}
+                  data-testid="copy-outlook"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(line);
+                      toast('Copied. Paste it into Outlook’s BCC box.', 'ok');
+                    } catch {
+                      window.prompt('Copy this line, then paste it into BCC:', line);
+                    }
+                  }}
+                >
+                  Copy for Outlook (BCC)
+                </button>
+                {picked.size > 0 && (
+                  <button className="btn btn-sm btn-ghost" onClick={() => setPicked(new Set())}>
+                    Clear
+                  </button>
+                )}
+                {missing > 0 && <span className="muted">{missing} ticked without an email: use Email list or Edit.</span>}
+              </div>
+            );
+          })()}
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all shown"
+                      data-testid="select-all"
+                      checked={list.length > 0 && list.every((a) => picked.has(a.id))}
+                      onChange={(e) => setPicked(e.target.checked ? new Set([...picked, ...list.map((a) => a.id)]) : new Set([...picked].filter((id) => !list.some((a) => a.id === id))))}
+                    />
+                  </th>
                   <th>Name</th>
                   <th>Shown as</th>
                   <th>Year</th>
@@ -91,6 +141,19 @@ export function RosterPage() {
                   return (
                     <tr key={a.id} className={a.active ? '' : 'row-muted'}>
                       <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${fullName(a)}`}
+                          checked={picked.has(a.id)}
+                          onChange={(e) => {
+                            const next = new Set(picked);
+                            if (e.target.checked) next.add(a.id);
+                            else next.delete(a.id);
+                            setPicked(next);
+                          }}
+                        />
+                      </td>
+                      <td>
                         <Link to={`/athlete/${a.id}`}>
                           <strong>{fullName(a)}</strong>
                         </Link>
@@ -98,7 +161,10 @@ export function RosterPage() {
                         {a.demo && <span className="pill" style={{ marginLeft: 6 }}>demo</span>}
                         {a.absoluteBoardOptOut && <span className="pill" style={{ marginLeft: 6 }} title="Opted out of absolute boards">opt-out</span>}
                       </td>
-                      <td className="small">{displayName(a)}</td>
+                      <td className="small">
+                        {displayName(a)}
+                        {athleteEmail(a) && <div className="muted tiny">{athleteEmail(a)}</div>}
+                      </td>
                       <td>{a.yearGroup}</td>
                       <td>{a.sex}</td>
                       <td className="num">
